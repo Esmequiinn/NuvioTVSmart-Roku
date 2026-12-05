@@ -349,7 +349,8 @@ function render() {
     const slots = g.slots || [];
     const loaded = it => `${it.programs} programas \u00b7 ${it.channels} canais`;
     let meta = '';
-    if (!items.length) meta = `<div class="meta">${g.loaded ? 'Esta lista n\u00e3o traz guia. Voc\u00ea pode colocar um abaixo.' : 'Aparece quando os canais carregarem no Roku.'}</div>`;
+    if (!items.length && g.short) meta = `<div class="meta">Lista grande: o guia carrega canal por canal enquanto voc\u00ea navega.</div>`;
+    else if (!items.length) meta = `<div class="meta">${g.loaded ? 'Esta lista n\u00e3o traz guia. Voc\u00ea pode colocar um abaixo.' : 'Aparece quando os canais carregarem no Roku.'}</div>`;
     else meta = items.map((it, i) => `<div class="meta" style="white-space:normal;overflow-wrap:anywhere">${i + 1}. ${esc(it.url)}${it.fromList ? ' \u00b7 da lista' : ''}${it.state === 'ok' ? ' \u00b7 ' + loaded(it) : ''}${it.state === 'cut' ? ' \u00b7 ' + loaded(it) + ' \u00b7 chegou incompleto' : ''}${it.state === 'fail' ? ' \u00b7 N\u00e3o foi poss\u00edvel carregar este guia.' : ''}</div>`).join('');
     const form = l.mine ? `<div data-epg-form="${esc(l.id)}">
       <input class="mt" data-epg-slot="0" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Guia 1 (XMLTV .xml ou .xml.gz)" value="${esc(slots[0] || '')}">
