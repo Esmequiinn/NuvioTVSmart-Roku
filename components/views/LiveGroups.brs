@@ -40,21 +40,24 @@ end sub
 
 sub Live_BuildGroups()
     counts = {}
+    for each g in m.gOrder
+        counts[g] = m.gCounts[g]
+    end for
+    total = m.all.Count()
+    for each k in m.hidden
+        if m.keyIndex <> invalid and m.keyIndex.DoesExist(k)
+            g = m.allGroups[m.keyIndex[k]]
+            if g = invalid then g = ""
+            if g = "" or not m.hiddenGroups.DoesExist(g) then total = total - 1
+            if g <> "" and counts.DoesExist(g) then counts[g] = counts[g] - 1
+        end if
+    end for
     order = []
-    total = 0
-    for each c in m.all
-        if not m.hidden.DoesExist(c.k)
-            g = Str_Of(c.g)
-            if g <> "" and not m.hiddenGroups.DoesExist(g)
-                if not counts.DoesExist(g)
-                    counts[g] = 0
-                    order.Push(g)
-                end if
-                counts[g] = counts[g] + 1
-                total = total + 1
-            else if g = ""
-                total = total + 1
-            end if
+    for each g in m.gOrder
+        if m.hiddenGroups.DoesExist(g)
+            total = total - counts[g]
+        else if counts[g] > 0
+            order.Push(g)
         end if
     end for
     favCount = 0
@@ -120,17 +123,40 @@ sub Live_ApplyGroup(resetSel as boolean)
             if m.keyIndex <> invalid and m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then m.view.Push(m.keyIndex[k])
         end for
     else
-        for i = 0 to m.all.Count() - 1
-            c = m.all[i]
-            if not m.hidden.DoesExist(c.k)
-                g = Str_Of(c.g)
-                if grp.id = "all"
-                    if g = "" or (not m.hiddenGroups.DoesExist(g) and not (m.locks.DoesExist(g) and not m.unlocked.DoesExist(g))) then m.view.Push(i)
-                else if g = grp.label
+        hasHidden = m.hidden.Count() > 0
+        keys = m.allKeys
+        groups = m.allGroups
+        if grp.id = "all"
+            plain = not hasHidden and m.hiddenGroups.Count() = 0 and m.locks.Count() = 0
+            for i = 0 to m.all.Count() - 1
+                if plain
                     m.view.Push(i)
+                else if not (hasHidden and m.hidden.DoesExist(keys[i]))
+                    g = groups[i]
+                    if g = "" or (not m.hiddenGroups.DoesExist(g) and not (m.locks.DoesExist(g) and not m.unlocked.DoesExist(g))) then m.view.Push(i)
                 end if
+            end for
+        else
+            if m.gIndex = invalid
+                idx = {}
+                for i = 0 to groups.Count() - 1
+                    g = groups[i]
+                    list = idx[g]
+                    if list = invalid
+                        list = []
+                        idx[g] = list
+                    end if
+                    list.Push(i)
+                end for
+                m.gIndex = idx
             end if
-        end for
+            list = m.gIndex[grp.label]
+            if list <> invalid
+                for each i in list
+                    if not (hasHidden and m.hidden.DoesExist(keys[i])) then m.view.Push(i)
+                end for
+            end if
+        end if
     end if
     if resetSel
         m.sel = 0

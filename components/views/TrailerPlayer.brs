@@ -6,6 +6,7 @@ sub init()
 end sub
 
 sub onTrailer()
+    m.global.setField("uiAct", "TrailerPlayer.onTrailer")
     t = m.top.trailer
     if t = invalid or Str_Of(t.url) = ""
         m.video.control = "stop"
@@ -22,6 +23,7 @@ sub onTrailer()
 end sub
 
 sub onState()
+    m.global.setField("uiAct", "TrailerPlayer.onState")
     state = m.video.state
     m.loading.visible = state = "buffering" or state = "none"
     if state = "finished" or state = "error"
@@ -31,6 +33,7 @@ sub onState()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "TrailerPlayer.onKeyEvent")
     if not press then return false
     if key = "back"
         m.video.control = "stop"

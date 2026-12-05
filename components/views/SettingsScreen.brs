@@ -19,10 +19,25 @@ sub init()
     m.navNodes = []
     m.rowNodes = []
     m.icons = { account: "set_account", profiles: "set_profiles", party: "set_party", appearance: "set_appearance", layout: "set_layout", content: "set_content", integration: "set_integration", debrid: "set_debrid", servers: "set_servers", live: "set_live", fusion: "set_fusion", playback: "set_playback", tracking: "set_tracking", advanced: "set_advanced", about: "set_about" }
+    m.rowsTimer = m.top.createChild("Timer")
+    m.rowsTimer.duration = 0.12
+    m.rowsTimer.repeat = false
+    m.rowsTimer.observeField("fire", "onRowsTimer")
     m.top.observeField("focusedChild", "paint")
 end sub
 
+sub onRowsTimer()
+    m.global.setField("uiAct", "SettingsScreen.onRowsTimer")
+    renderRows()
+end sub
+
+sub Set_QueueRows()
+    m.rowsTimer.control = "stop"
+    m.rowsTimer.control = "start"
+end sub
+
 sub onReset()
+    m.global.setField("uiAct", "SettingsScreen.onReset")
     m.sectionIndex = 0
     m.rowIndex = 0
     m.offset = 0
@@ -31,10 +46,17 @@ sub onReset()
     render()
 end sub
 
-function sections() as object
+sub onModel()
+    m.global.setField("uiAct", "SettingsScreen.onModel")
     model = m.top.model
-    if model = invalid or type(model.sections) <> "roArray" then return []
-    return model.sections
+    m.sectionList = []
+    if model <> invalid and type(model.sections) = "roArray" then m.sectionList = model.sections
+    render()
+end sub
+
+function sections() as object
+    if m.sectionList = invalid then return []
+    return m.sectionList
 end function
 
 sub render()
@@ -45,10 +67,23 @@ sub render()
     end try
 end sub
 
+function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "SettingsScreen.onKeyEvent")
+    handled = false
+    try
+        handled = Settings_Key(key, press)
+    catch e
+        showError(e)
+        handled = true
+    end try
+    return handled
+end function
+
 sub drawAll()
     list = sections()
     if list.Count() = 0 then return
     if m.sectionIndex >= list.Count() then m.sectionIndex = list.Count() - 1
+    m.navSig = ""
     drawNav()
     renderRows()
 end sub
@@ -57,6 +92,12 @@ sub drawNav()
     list = sections()
     if m.sectionIndex < m.navOffset then m.navOffset = m.sectionIndex
     if m.sectionIndex >= m.navOffset + m.navVisible then m.navOffset = m.sectionIndex - m.navVisible + 1
+    navSig = m.navOffset.ToStr() + "|" + list.Count().ToStr() + "|" + Str_Of(list[m.navOffset].label)
+    if m.navNodes.Count() > 0 and m.navSig = navSig
+        paint()
+        return
+    end if
+    m.navSig = navSig
     m.nav.removeChildrenIndex(m.nav.getChildCount(), 0)
     m.navNodes = []
     y = 0
@@ -102,6 +143,7 @@ sub drawNav()
     end for
     m.navUp.visible = m.navOffset > 0
     m.navDown.visible = last < list.Count() - 1
+    paint()
 end sub
 
 sub renderRows()
@@ -283,6 +325,7 @@ sub drawRow(r as object, index as integer, y as integer, h as integer)
 end sub
 
 sub paint()
+    m.global.setField("uiAct", "SettingsScreen.paint")
     if m.navNodes = invalid then return
     focused = m.top.isInFocusChain()
     accent = m.top.accent
@@ -361,7 +404,7 @@ function hasFocusable(rows as object) as boolean
     return nextFocusable(rows, 0, 1) >= 0
 end function
 
-function onKeyEvent(key as string, press as boolean) as boolean
+function Settings_Key(key as string, press as boolean) as boolean
     if not press then return false
     list = sections()
     if key = "back"
@@ -379,14 +422,15 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.rowIndex = 0
             m.offset = 0
             drawNav()
-            renderRows()
+            Set_QueueRows()
         else if key = "down" and m.sectionIndex < list.Count() - 1
             m.sectionIndex = m.sectionIndex + 1
             m.rowIndex = 0
             m.offset = 0
             drawNav()
-            renderRows()
+            Set_QueueRows()
         else if (key = "right" or key = "OK") and hasFocusable(currentRows())
+            m.rowsTimer.control = "stop"
             m.zone = "rows"
             m.rowIndex = nextFocusable(currentRows(), 0, 1)
             m.offset = 0
@@ -445,4 +489,16 @@ sub showError(e as object)
     end if
     m.sectionTitle.text = "Error"
     m.sectionSubtitle.text = text
+    Set_Log("settings error " + text)
+end sub
+
+sub Set_Log(text as string)
+    try
+        clock = CreateObject("roDateTime")
+        clock.ToLocalTime()
+        ba = CreateObject("roByteArray")
+        ba.FromAsciiString(Right("0" + clock.GetHours().ToStr(), 2) + ":" + Right("0" + clock.GetMinutes().ToStr(), 2) + ":" + Right("0" + clock.GetSeconds().ToStr(), 2) + " " + text + Chr(10))
+        ba.AppendFile("cachefs:/nuvio_debug.log")
+    catch e
+    end try
 end sub

@@ -67,6 +67,7 @@ function accent() as string
 end function
 
 sub onData()
+    m.global.setField("uiAct", "SourcesPanel.onData")
     d = m.top.data
     if type(d) <> "roAssociativeArray" then return
     m.streams = []
@@ -216,6 +217,7 @@ sub paint()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "SourcesPanel.onKeyEvent")
     if not press then return false
     if key = "back"
         m.top.result = { action: "close" }

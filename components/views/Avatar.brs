@@ -9,6 +9,7 @@ sub init()
 end sub
 
 sub render()
+    m.global.setField("uiAct", "Avatar.render")
     size = m.top.size
     if size <= 0 then size = 96
     m.disc.width = size
@@ -48,6 +49,7 @@ sub render()
 end sub
 
 sub onPic()
+    m.global.setField("uiAct", "Avatar.onPic")
     m.mask.visible = m.top.avatar <> "" and m.pic.loadStatus = "ready"
 end sub
 

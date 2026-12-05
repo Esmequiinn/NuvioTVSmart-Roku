@@ -44,7 +44,7 @@ sub init()
     m.accent = "0x7C4DFFFF"
     if m.global.hasField("accent") then m.accent = m.global.accent
     m.win = 7200
-    m.all = []
+    Live_ClearAll()
     m.view = []
     m.groups = []
     m.groupIdx = 1
@@ -193,7 +193,7 @@ function Live_ProfileChanged() as boolean
     m.loaded = false
     m.guide = {}
     m.guideAsked = {}
-    m.all = []
+    Live_ClearAll()
     m.view = []
     m.keyIndex = invalid
     m.unlocked = {}
@@ -233,6 +233,7 @@ function Live_Number(vp as integer) as string
 end function
 
 sub onActive()
+    m.global.setField("uiAct", "LiveScreen.onActive")
     if m.top.active then Live_ProfileChanged()
     if m.top.active
         Live_FavLoad()
@@ -265,6 +266,7 @@ sub Live_StartLast()
 end sub
 
 sub onReload()
+    m.global.setField("uiAct", "LiveScreen.onReload")
     m.loaded = false
     m.guide = {}
     m.guideAsked = {}
@@ -272,13 +274,25 @@ sub onReload()
 end sub
 
 sub Live_Load(force as boolean)
+    Dbg_Log("live load" + Dbg_Mem())
     m.loading = true
     m.loadedPid = Str_Of(St_ActiveProfile().id)
     m.status.text = L("Cargando canales...")
     m.status.visible = true
+    gen = 0
+    if App_Lite()
+        gen = ToInt(m.global.iptvGen, 0) + 1
+        m.global.setField("iptvGen", gen)
+    end if
+    if m.loadTask <> invalid and App_Lite()
+        m.loadTask.unobserveField("channels")
+        m.loadTask.unobserveField("result")
+        m.loadTask.unobserveField("progress")
+        m.loadTask.unobserveField("vod")
+    end if
     m.loadTask = CreateObject("roSGNode", "IptvTask")
     m.loadTask.mode = "load"
-    m.loadTask.params = { force: force }
+    m.loadTask.params = { force: force, gen: gen }
     m.loadTask.observeField("channels", "onChannels")
     m.loadTask.observeField("result", "onEpgDone")
     m.loadTask.observeField("progress", "onEpgProgress")
@@ -287,28 +301,39 @@ sub Live_Load(force as boolean)
 end sub
 
 sub onVodReady()
+    m.global.setField("uiAct", "LiveScreen.onVodReady")
     m.top.event = { action: "vod" }
 end sub
 
 sub onChannels(event as object)
+    m.global.setField("uiAct", "LiveScreen.onChannels")
+    pt = CreateObject("roTimespan")
+    m.lastAct = "onChannels"
+    onChannels_Run(event)
+    Perf_Log("onChannels", pt)
+end sub
+
+sub onChannels_Run(event as object)
     task = event.getRoSGNode()
-    if m.loadTask = invalid or not task.isSameNode(m.loadTask) then return
+    if m.loadTask = invalid or not task.isSameNode(m.loadTask)
+        task.ack = true
+        return
+    end if
+    if App_Lite() then Dbg_Log("live channels in")
     r = task.channels
     m.loading = false
     m.loaded = true
-    m.all = []
-    if r <> invalid and type(r.channels) = "roArray" then m.all = r.channels
-    m.keyIndex = {}
-    for i = 0 to m.all.Count() - 1
-        m.keyIndex[m.all[i].k] = i
-    end for
+    Live_Unpack(r)
     m.epgLoading = true
     m.epgReady = false
     m.epgText = ""
     m.epgAt = Live_Now()
+    Dbg_Log("live channels " + m.all.Count().ToStr() + Dbg_Mem())
     Live_BuildGroups()
     m.groupIdx = Groups_Initial()
     Live_ApplyGroup(true)
+    Dbg_Log("live groups ready" + Dbg_Mem())
+    task.ack = true
     errs = r.errors
     if type(errs) = "roArray" and errs.Count() > 0 then m.top.event = { action: "toast", text: L("No se pudo cargar: {n}").Replace("{n}", errs.Join(", ")) }
     m.top.event = { action: "channels", loaded: true }
@@ -322,6 +347,14 @@ sub onChannels(event as object)
 end sub
 
 sub onEpgDone(event as object)
+    m.global.setField("uiAct", "LiveScreen.onEpgDone")
+    pt = CreateObject("roTimespan")
+    m.lastAct = "onEpgDone"
+    onEpgDone_Run(event)
+    Perf_Log("onEpgDone", pt)
+end sub
+
+sub onEpgDone_Run(event as object)
     task = event.getRoSGNode()
     if m.loadTask = invalid or not task.isSameNode(m.loadTask) then return
     m.loadTask = invalid
@@ -340,6 +373,7 @@ sub onEpgDone(event as object)
 end sub
 
 sub onEpgProgress(event as object)
+    m.global.setField("uiAct", "LiveScreen.onEpgProgress")
     task = event.getRoSGNode()
     if m.loadTask = invalid or not task.isSameNode(m.loadTask) then return
     pr = task.progress
@@ -395,7 +429,62 @@ end sub
 
 function Live_Chan(viewPos as integer) as dynamic
     if viewPos < 0 or viewPos >= m.view.Count() then return invalid
-    return m.all[m.view[viewPos]]
+    return Live_Rec(m.view[viewPos])
+end function
+
+sub Live_Unpack(r as dynamic)
+    Live_ClearAll()
+    if r = invalid or ToInt(r.count, 0) <= 0 then return
+    m.all = Str_Of(r.rows).Split(Chr(10))
+    m.allKeys = Str_Of(r.keys).Split(Chr(10))
+    m.allGroups = Str_Of(r.groups).Split(Chr(10))
+    if type(r.order) = "roArray" then m.gOrder = r.order
+    if type(r.counts) = "roAssociativeArray" then m.gCounts = r.counts
+    keys = m.allKeys
+    ki = {}
+    for i = 0 to keys.Count() - 1
+        ki[keys[i]] = i
+    end for
+    m.keyIndex = ki
+end sub
+
+sub Live_ClearAll()
+    m.all = []
+    m.allKeys = []
+    m.allGroups = []
+    m.gOrder = []
+    m.gCounts = {}
+    m.gIndex = invalid
+    m.recCache = {}
+    m.recCount = 0
+    m.keyIndex = {}
+end sub
+
+function Live_Rec(i as dynamic) as dynamic
+    if i = invalid or i < 0 or i >= m.all.Count() then return invalid
+    id = i.ToStr()
+    if m.recCache = invalid then m.recCache = {}
+    hit = m.recCache[id]
+    if hit <> invalid then return hit
+    f = m.all[i].Split(Chr(9))
+    while f.Count() < 7
+        f.Push("")
+    end while
+    c = { k: f[0], n: f[1], g: f[2], l: f[3], u: f[4], e: f[5] }
+    if f[6] <> ""
+        c.a = []
+        for each part in f[6].Split(Chr(1))
+            pair = part.Split(Chr(2))
+            if pair.Count() >= 2 then c.a.Push({ u: pair[0], n: pair[1] }) else c.a.Push({ u: part, n: "" })
+        end for
+    end if
+    if ToInt(m.recCount, 0) > 600
+        m.recCache = {}
+        m.recCount = 0
+    end if
+    m.recCache[id] = c
+    m.recCount = ToInt(m.recCount, 0) + 1
+    return c
 end function
 
 function Live_Eid(c as object) as string
@@ -423,6 +512,7 @@ sub Live_AskGuide()
     end if
     if m.guideMiss = invalid then m.guideMiss = {}
     ids = []
+    keys = {}
     first = m.top0 - 6
     if first < 0 then first = 0
     last = m.top0 + m.nRows + 12
@@ -438,14 +528,16 @@ sub Live_AskGuide()
             if e <> "" and not m.guideAsked.DoesExist(e) and now - ToInt(m.guideMiss[e], 0) > 45
                 m.guideAsked[e] = true
                 ids.Push(e)
+                keys[e] = Str_Of(c.k)
             end if
         end if
     end for
     if m.mode = "watch" and m.playingKey <> "" and m.keyIndex <> invalid and m.keyIndex.DoesExist(m.playingKey)
-        e = Live_Eid(m.all[m.keyIndex[m.playingKey]])
+        e = Live_Eid(Live_Rec(m.keyIndex[m.playingKey]))
         if not m.guideAsked.DoesExist(e) and now - ToInt(m.guideMiss[e], 0) > 45
             m.guideAsked[e] = true
             ids.Push(e)
+            keys[e] = m.playingKey
         end if
     end if
     if ids.Count() = 0 then return
@@ -453,12 +545,13 @@ sub Live_AskGuide()
     m.guideStart = now
     m.guideTask = CreateObject("roSGNode", "IptvTask")
     m.guideTask.mode = "guide"
-    m.guideTask.params = { ids: ids, shift: ToInt(m.prefs.epgShift, 0) * 60 }
+    m.guideTask.params = { ids: ids, keys: keys, shift: ToInt(m.prefs.epgShift, 0) * 60 }
     m.guideTask.observeField("result", "onGuide")
     m.guideTask.control = "RUN"
 end sub
 
 sub onGuide(event as object)
+    m.global.setField("uiAct", "LiveScreen.onGuide")
     task = event.getRoSGNode()
     if m.guideTask = invalid or not task.isSameNode(m.guideTask) then return
     m.guideTask = invalid
@@ -480,6 +573,11 @@ sub onGuide(event as object)
             else
                 m.guideMiss.Delete(e)
             end if
+        end for
+    end if
+    if r <> invalid and type(r.none) = "roArray"
+        for each e in r.none
+            m.guideMiss[e] = now + 600
         end for
     end if
     m.guideIds = []
@@ -898,6 +996,7 @@ sub Live_RenderInfo()
 end sub
 
 sub onClockTimer()
+    m.global.setField("uiAct", "LiveScreen.onClockTimer")
     Live_ClockText()
     if m.mode = "watch"
         Watch_Paint()
@@ -919,6 +1018,7 @@ sub Live_SchedulePreview()
 end sub
 
 sub onPreviewTimer()
+    m.global.setField("uiAct", "LiveScreen.onPreviewTimer")
     if m.mode <> "guide" or m.zone <> "grid" or not m.top.active or not Bool_Of(m.prefs.preview, true) then return
     c = Live_Chan(m.sel)
     if c = invalid then return
@@ -995,10 +1095,11 @@ end sub
 
 function Live_PlayingChan() as dynamic
     if m.playingKey = "" or m.keyIndex = invalid or not m.keyIndex.DoesExist(m.playingKey) then return invalid
-    return m.all[m.keyIndex[m.playingKey]]
+    return Live_Rec(m.keyIndex[m.playingKey])
 end function
 
 sub onVideoState()
+    m.global.setField("uiAct", "LiveScreen.onVideoState")
     st = m.video.state
     if st = "error" or (st = "finished" and m.playingKey <> "")
         Live_Trouble(st = "error")
@@ -1057,6 +1158,7 @@ sub Live_Trouble(isError as boolean)
 end sub
 
 sub onRetryTimer()
+    m.global.setField("uiAct", "LiveScreen.onRetryTimer")
     c = Live_PlayingChan()
     if c = invalid then return
     keep = m.reconnects
@@ -1065,6 +1167,7 @@ sub onRetryTimer()
 end sub
 
 sub onWatchdog()
+    m.global.setField("uiAct", "LiveScreen.onWatchdog")
     if m.playingKey = "" or m.video.content = invalid then return
     st = m.video.state
     if st = "buffering"
@@ -1162,6 +1265,7 @@ sub Live_PlayKey(key as string)
 end sub
 
 sub onCommand()
+    m.global.setField("uiAct", "LiveScreen.onCommand")
     cmd = m.top.command
     if cmd = invalid then return
     action = Str_Of(cmd.action)
@@ -1269,10 +1373,10 @@ function Live_HomeData(arg = invalid as dynamic) as object
     if not m.loaded or m.keyIndex = invalid then return out
     now = Live_Now()
     for each k in Live_Recent()
-        if m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then out.recent.Push(Live_HomeItem(m.all[m.keyIndex[k]], now))
+        if m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then out.recent.Push(Live_HomeItem(Live_Rec(m.keyIndex[k]), now))
     end for
     for each k in m.favOrder
-        if m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then out.favs.Push(Live_HomeItem(m.all[m.keyIndex[k]], now))
+        if m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then out.favs.Push(Live_HomeItem(Live_Rec(m.keyIndex[k]), now))
     end for
     return out
 end function
@@ -1331,6 +1435,7 @@ function Live_Options() as object
 end function
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "LiveScreen.onKeyEvent")
     if not press then return false
     if m.zone = "groups" then return Groups_Key(key)
     if m.mode = "watch" then return Watch_Key(key)
@@ -1433,6 +1538,7 @@ function Live_GridKey(key as string) as boolean
 end function
 
 sub onArtImg()
+    m.global.setField("uiAct", "LiveScreen.onArtImg")
     st = m.artImg.loadStatus
     if not m.artEpg or m.artImg.uri = "" then return
     bad = st = "failed"
@@ -1475,6 +1581,7 @@ sub Live_AskArt()
 end sub
 
 sub onArt(event as object)
+    m.global.setField("uiAct", "LiveScreen.onArt")
     task = event.getRoSGNode()
     if m.artTask = invalid or not task.isSameNode(m.artTask) then return
     m.artTask = invalid

@@ -73,6 +73,7 @@ sub init()
 end sub
 
 sub reset()
+    m.global.setField("uiAct", "ProfilePin.reset")
     m.value = ""
     m.failed = false
     m.keyIndex = 0
@@ -82,6 +83,7 @@ sub reset()
 end sub
 
 sub onError()
+    m.global.setField("uiAct", "ProfilePin.onError")
     if m.top.error = "" then return
     m.failed = true
     m.value = ""
@@ -90,6 +92,7 @@ sub onError()
 end sub
 
 sub paintSupport()
+    m.global.setField("uiAct", "ProfilePin.paintSupport")
     if m.top.working
         m.support.text = L("Verificando...")
         m.support.color = "0xA9A9B8FF"
@@ -159,6 +162,7 @@ sub padPress(id as string)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "ProfilePin.onKeyEvent")
     if not press then return false
     col = m.keyIndex mod 3
     if key = "left"

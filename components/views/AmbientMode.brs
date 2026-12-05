@@ -41,6 +41,7 @@ function AmText(v as dynamic) as string
 end function
 
 sub onActive()
+    m.global.setField("uiAct", "AmbientMode.onActive")
     if m.top.active
         m.index = 0
         m.misses = 0
@@ -54,6 +55,7 @@ sub onActive()
 end sub
 
 sub onSlides()
+    m.global.setField("uiAct", "AmbientMode.onSlides")
     if m.top.active and m.phase = "empty" then nextSlide()
 end sub
 
@@ -101,6 +103,7 @@ sub nextSlide()
 end sub
 
 sub onArt()
+    m.global.setField("uiAct", "AmbientMode.onArt")
     if m.phase <> "loading" then return
     status = m.art.loadStatus
     if status = "ready"
@@ -123,6 +126,7 @@ sub skipSlide()
 end sub
 
 sub onLogo()
+    m.global.setField("uiAct", "AmbientMode.onLogo")
     status = m.logo.loadStatus
     if status = "ready"
         bw = m.logo.bitmapWidth
@@ -158,6 +162,7 @@ sub showSlide()
 end sub
 
 sub onStep()
+    m.global.setField("uiAct", "AmbientMode.onStep")
     phase = m.phase
     if phase = "empty" or phase = "retry"
         nextSlide()
@@ -180,6 +185,7 @@ sub onStep()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "AmbientMode.onKeyEvent")
     if not m.top.active then return false
     if press then m.top.closed = true
     return true

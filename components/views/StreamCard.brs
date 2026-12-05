@@ -12,6 +12,7 @@ sub init()
 end sub
 
 sub onContent()
+    m.global.setField("uiAct", "StreamCard.onContent")
     item = m.top.itemContent
     if item = invalid then return
     top = item.place = "top"
@@ -110,6 +111,7 @@ sub addChip(text as string, color as string, textColor as string)
 end sub
 
 sub onBadgeLoaded(event as object)
+    m.global.setField("uiAct", "StreamCard.onBadgeLoaded")
     img = event.getRoSGNode()
     if img.loadStatus <> "ready" or img.bitmapHeight <= 0 then return
     target = Int(img.bitmapWidth * 34 / img.bitmapHeight)
@@ -135,6 +137,7 @@ sub Badges_Layout()
 end sub
 
 sub onFocus()
+    m.global.setField("uiAct", "StreamCard.onFocus")
     m.bg.blendColor = "0xFFFFFF10"
     m.name.color = "0xFFFFFFFF"
     m.desc.color = "0xD2D2DAFF"

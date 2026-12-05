@@ -6,6 +6,7 @@ sub init()
 end sub
 
 sub build()
+    m.global.setField("uiAct", "DiscoverBar.build")
     m.list.removeChildrenIndex(m.list.getChildCount(), 0)
     m.nodes = []
     chips = m.top.chips
@@ -49,6 +50,7 @@ sub build()
 end sub
 
 sub paint()
+    m.global.setField("uiAct", "DiscoverBar.paint")
     focused = m.top.isInFocusChain()
     for i = 0 to m.nodes.Count() - 1
         n = m.nodes[i]
@@ -67,6 +69,7 @@ sub paint()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "DiscoverBar.onKeyEvent")
     if not press then return false
     if m.global.hasField("activity") then m.global.activity = true
     if key = "left"

@@ -33,6 +33,7 @@ function Ta_Str(v as dynamic) as string
 end function
 
 sub onInfo()
+    m.global.setField("uiAct", "TrackAuth.onInfo")
     info = m.top.info
     if info = invalid then return
     service = Ta_Str(info.service)
@@ -87,6 +88,7 @@ sub onInfo()
 end sub
 
 sub onQrStatus()
+    m.global.setField("uiAct", "TrackAuth.onQrStatus")
     if m.qr.loadStatus = "ready" or m.qr.loadStatus = "failed"
         m.spin.visible = false
         m.spin.control = "stop"
@@ -94,6 +96,7 @@ sub onQrStatus()
 end sub
 
 sub onTick()
+    m.global.setField("uiAct", "TrackAuth.onTick")
     if m.expiresIn <= 0
         m.expires.text = ""
         return
@@ -108,10 +111,12 @@ sub onTick()
 end sub
 
 sub onStatus()
+    m.global.setField("uiAct", "TrackAuth.onStatus")
     m.statusText.text = m.top.status
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "TrackAuth.onKeyEvent")
     if not press then return true
     if key = "OK" or key = "back"
         m.tick.control = "stop"

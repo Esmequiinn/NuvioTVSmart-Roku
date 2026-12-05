@@ -15,8 +15,7 @@
         <field id="metaPatch" type="assocarray" onChange="onMetaPatch" />
         <field id="extraSubs" type="array" onChange="onExtraSubs" />
         <field id="altAudio" type="boolean" value="false" />
-        <field id="tsAudio" type="assocarray" />
-        <field id="knownDuration" type="integer" value="0" />
+        <field id="tsSource" type="boolean" value="false" />
         <field id="segments" type="array" onChange="Ex_OnSegments" />
         <field id="parental" type="array" onChange="Ex_OnParental" />
         <field id="recs" type="array" />

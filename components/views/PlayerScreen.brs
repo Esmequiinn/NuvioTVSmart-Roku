@@ -107,6 +107,7 @@ function createTimer(seconds as float) as object
 end function
 
 sub onActive()
+    m.global.setField("uiAct", "PlayerScreen.onActive")
     if m.top.active
         m.controls.visible = false
         m.panel.visible = false
@@ -130,15 +131,19 @@ sub onActive()
 end sub
 
 sub onVideoFocus()
+    m.global.setField("uiAct", "PlayerScreen.onVideoFocus")
     if m.top.active and m.video.hasFocus() and not m.panel.visible then m.top.setFocus(true)
 end sub
 
 sub onTopFocus()
+    m.global.setField("uiAct", "PlayerScreen.onTopFocus")
     if m.panel.visible and m.top.hasFocus() then m.panel.setFocus(true)
 end sub
 
 sub onInfo()
+    m.global.setField("uiAct", "PlayerScreen.onInfo")
     info = m.top.info
+    m.exInfo = info
     if info = invalid then return
     m.audioApplied = false
     m.subsApplied = false
@@ -191,6 +196,7 @@ sub onInfo()
 end sub
 
 sub onLoadLogo()
+    m.global.setField("uiAct", "PlayerScreen.onLoadLogo")
     if m.loadLogo.loadStatus = "ready" and m.loadLogo.uri <> ""
         m.loadLogo.visible = true
         m.loadTitle.visible = false
@@ -207,6 +213,7 @@ sub hideLoadScreen()
 end sub
 
 sub onBufTimer()
+    m.global.setField("uiAct", "PlayerScreen.onBufTimer")
     if m.video.state <> "buffering" or not m.started or m.postBox.visible then return
     m.bufPct = -1
     paintLoadText()
@@ -215,6 +222,7 @@ sub onBufTimer()
 end sub
 
 sub onBufferStatus()
+    m.global.setField("uiAct", "PlayerScreen.onBufferStatus")
     st = m.video.bufferingStatus
     if type(st) <> "roAssociativeArray" or not m.loadScreen.visible then return
     m.bufPct = ToInt(st.percentage, -1)
@@ -222,10 +230,12 @@ sub onBufferStatus()
 end sub
 
 sub onLoadStatus()
+    m.global.setField("uiAct", "PlayerScreen.onLoadStatus")
     Load_Push(Str_Of(m.top.loadStatus), false)
 end sub
 
 sub onLoadNote()
+    m.global.setField("uiAct", "PlayerScreen.onLoadNote")
     Load_Push(Str_Of(m.top.loadNote), true)
 end sub
 
@@ -250,6 +260,7 @@ sub Load_Push(text as string, important as boolean)
 end sub
 
 sub Load_Next()
+    m.global.setField("uiAct", "PlayerScreen.Load_Next")
     if m.loadQueue.Count() = 0
         m.holding = false
         return
@@ -265,6 +276,7 @@ sub Load_Next()
 end sub
 
 sub paintLoadText()
+    m.global.setField("uiAct", "PlayerScreen.paintLoadText")
     if not m.top.loadDetails
         m.loadPct.text = ""
         return
@@ -287,6 +299,7 @@ sub setLogo(logo as string)
 end sub
 
 sub onMetaPatch()
+    m.global.setField("uiAct", "PlayerScreen.onMetaPatch")
     p = m.top.metaPatch
     if type(p) <> "roAssociativeArray" then return
     if Str_Of(p.metaLine) <> "" and m.meta.text = ""
@@ -349,6 +362,7 @@ sub Badges_Fill(group as object, list as object, size as integer)
 end sub
 
 sub onBadgeSized()
+    m.global.setField("uiAct", "PlayerScreen.onBadgeSized")
     for each g in [m.playBadges, m.pauseBadges]
         x = 0
         for i = 0 to g.getChildCount() - 1
@@ -364,6 +378,7 @@ sub onBadgeSized()
 end sub
 
 sub onLogo()
+    m.global.setField("uiAct", "PlayerScreen.onLogo")
     logo = m.top.logo
     sized = Img_Sized(logo, "w500")
     if logo = "" or sized = m.logo.uri then return
@@ -377,6 +392,7 @@ sub onLogo()
 end sub
 
 sub onLogoStatus()
+    m.global.setField("uiAct", "PlayerScreen.onLogoStatus")
     if m.logo.loadStatus = "ready" and m.logo.uri <> ""
         m.logo.visible = true
         m.title.visible = false
@@ -384,6 +400,7 @@ sub onLogoStatus()
 end sub
 
 sub onPauseLogoStatus()
+    m.global.setField("uiAct", "PlayerScreen.onPauseLogoStatus")
     if m.pauseLogo.loadStatus = "ready" and m.pauseLogo.uri <> ""
         m.pauseLogo.visible = true
         m.pauseTitle.visible = false
@@ -483,10 +500,12 @@ sub restartPauseTimer()
 end sub
 
 sub onHideTimer()
+    m.global.setField("uiAct", "PlayerScreen.onHideTimer")
     if not m.panel.visible and m.video.state = "playing" then hideControls()
 end sub
 
 sub applyAudioPreference()
+    m.global.setField("uiAct", "PlayerScreen.applyAudioPreference")
     if m.audioApplied then return
     info = m.top.info
     if info = invalid then return
@@ -551,6 +570,7 @@ function Audio_Playable(t as object) as boolean
 end function
 
 sub onAudioChanged()
+    m.global.setField("uiAct", "PlayerScreen.onAudioChanged")
     if m.userAudio = "" or m.audioFixes >= 3 then return
     current = m.video.currentAudioTrack
     if current = "" or current = m.userAudio then return
@@ -574,6 +594,7 @@ function currentAudioLang() as string
 end function
 
 sub onResumeOverride()
+    m.global.setField("uiAct", "PlayerScreen.onResumeOverride")
     ov = m.top.resumeOverride
     if type(ov) <> "roAssociativeArray" then return
     if ov.resumeAt <> invalid
@@ -787,6 +808,7 @@ sub Player_SortTracksInGroup(tracks as object)
 end sub
 
 sub onExtraSubs()
+    m.global.setField("uiAct", "PlayerScreen.onExtraSubs")
     m.subGroupsCache = invalid
     if not m.top.active then return
     if not Bool_Of(m.userSubChosen, false) and not Bool_Of(m.subsMatchedPrimary, false)
@@ -804,6 +826,7 @@ sub onExtraSubs()
 end sub
 
 sub applySubtitlePreference()
+    m.global.setField("uiAct", "PlayerScreen.applySubtitlePreference")
     if m.subsApplied or Bool_Of(m.userSubChosen, false) then return
     info = m.top.info
     if info = invalid then return
@@ -888,6 +911,7 @@ sub applySubtitlePreference()
 end sub
 
 sub onPauseTimer()
+    m.global.setField("uiAct", "PlayerScreen.onPauseTimer")
     info = m.top.info
     if info <> invalid and not Bool_Of(info.pauseOverlay, true) then return
     if m.video.state = "paused" and not m.panel.visible and not Bool_Of(m.subBarOn, false)
@@ -897,6 +921,7 @@ sub onPauseTimer()
 end sub
 
 sub updateClock()
+    m.global.setField("uiAct", "PlayerScreen.updateClock")
     now = CreateObject("roDateTime")
     now.ToLocalTime()
     m.clock.text = Fmt_Clock(now)
@@ -909,14 +934,7 @@ sub updateClock()
     end if
 end sub
 
-function Ts_Logging() as boolean
-    ts = m.top.tsAudio
-    return type(ts) = "roAssociativeArray" and type(ts.tracks) = "roArray"
-end function
-
 function totalTime() as float
-    known = m.top.knownDuration
-    if known > 0 and (m.video.duration <= 0 or m.video.duration > known * 1.3 or m.video.duration < known * 0.7) then return known
     if m.video.duration > 0 then return m.video.duration
     if m.fallbackDur <> invalid and m.fallbackDur > 0 then return m.fallbackDur
     return 0
@@ -971,6 +989,7 @@ sub Seek_Guard(target as integer)
 end sub
 
 sub onSeekGuard()
+    m.global.setField("uiAct", "PlayerScreen.onSeekGuard")
     if not m.top.visible or m.seekGuardAt = invalid then return
     state = m.video.state
     if state = "playing" or state = "paused" or state = "finished" then return
@@ -993,7 +1012,6 @@ sub onState_Run()
     if state = "playing" and not m.resumeDone
         m.resumeDone = true
         if m.video.position < m.resumeAt - 8
-            if Ts_Logging() then Dbg_Log("resume seek " + Int(m.resumeAt).ToStr() + " from " + Int(m.video.position).ToStr())
             m.video.seek = m.resumeAt
             m.applied = m.resumeAt
             m.appliedClock.Mark()
@@ -1070,14 +1088,14 @@ sub seekBy(delta as integer)
 end sub
 
 sub applySeek()
+    m.global.setField("uiAct", "PlayerScreen.applySeek")
     if m.seekTarget >= 0
         target = m.seekTarget
-        if Ts_Logging() then Dbg_Log("seek " + Int(target).ToStr() + " from " + Int(m.video.position).ToStr())
         m.video.seek = target
         m.applied = target
         m.appliedClock.Mark()
         m.seekTarget = -1
-        Seek_Guard(target)
+        if not m.top.tsSource then Seek_Guard(target)
         m.top.event = { type: "control", paused: m.video.state = "paused", position: target }
     end if
 end sub
@@ -1129,10 +1147,12 @@ sub closePanel()
 end sub
 
 sub onPanelClosed()
+    m.global.setField("uiAct", "PlayerScreen.onPanelClosed")
     if m.panel.visible then closePanel()
 end sub
 
 sub onPanelChosen()
+    m.global.setField("uiAct", "PlayerScreen.onPanelChosen")
     choiceStr = Str_Of(m.panel.chosen)
     if choiceStr = "__back__"
         if m.panelKind = "subsLang"
@@ -1326,22 +1346,6 @@ sub openAudio()
     items = []
     values = []
     focus = 0
-    ts = m.top.tsAudio
-    if type(ts) = "roAssociativeArray" and type(ts.tracks) = "roArray" and ts.tracks.Count() > 1
-        for i = 0 to ts.tracks.Count() - 1
-            t = ts.tracks[i]
-            label = Lang_Name(Str_Of(t.lang))
-            if Str_Of(t.lang) = "" then label = L("Audio") + " " + (i + 1).ToStr()
-            label = label + "  ·  " + Str_Of(t.codec)
-            if not Bool_Of(t.ok, true) then label = label + "  ·  " + L("abre el enlace original")
-            active = i = ToInt(ts.selected, -1)
-            items.Push({ id: values.Count().ToStr(), label: label, checked: active })
-            values.Push("ts:" + i.ToStr())
-            if active then focus = items.Count() - 1
-        end for
-        openPanel("audio", L("Pistas de audio"), items, values, focus)
-        return
-    end if
     tracks = m.video.availableAudioTracks
     if type(tracks) = "roArray"
         number = 0
@@ -1354,10 +1358,7 @@ sub openAudio()
         end for
     end if
     if items.Count() = 0
-        note = ""
-        if type(ts) = "roAssociativeArray" then note = Str_Of(ts.note)
-        if note = "" then note = L("Esta fuente tiene un solo audio")
-        items.Push({ id: "0", label: note, checked: true })
+        items.Push({ id: "0", label: L("Esta fuente tiene un solo audio"), checked: true })
         values.Push("")
     end if
     if m.top.altAudio and items.Count() <= 1
@@ -1372,7 +1373,7 @@ sub openScreen()
     items = []
     values = []
     focus = 0
-    for each md in [{ id: "original", label: L("Original") }, { id: "zoom1", label: L("Zoom ligero") }, { id: "zoom", label: L("Zoom (llenar pantalla)") }]
+    for each md in [{ id: "original", label: L("Original") }, { id: "zoom1", label: L("Zoom ligero") }]
         if md.id = cur then focus = items.Count()
         items.Push({ id: values.Count().ToStr(), label: md.label, checked: md.id = cur })
         values.Push(md.id)
@@ -1381,6 +1382,7 @@ sub openScreen()
 end sub
 
 sub onSrcPanel()
+    m.global.setField("uiAct", "PlayerScreen.onSrcPanel")
     r = m.srcPanel.result
     m.srcPanel.visible = false
     m.srcPanel.setFocus(false)
@@ -1490,15 +1492,7 @@ sub choosePanel(index as integer)
             return
         end if
     else if m.panelKind = "audio"
-        if Left(value, 3) = "ts:"
-            if ToInt(Mid(value, 4), -1) <> ToInt(m.top.tsAudio.selected, -1)
-                m.panel.visible = false
-                m.panel.setFocus(false)
-                m.top.setFocus(true)
-                m.top.event = { type: "tsAudio", index: ToInt(Mid(value, 4), -1), position: Int(settledPosition()) }
-                return
-            end if
-        else if value = "alt:"
+        if value = "alt:"
             m.top.event = { type: "altAudio", position: Int(settledPosition()) }
         else if value <> ""
             m.userAudio = value
@@ -1524,6 +1518,7 @@ sub choosePanel(index as integer)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "PlayerScreen.onKeyEvent")
     if not press then return false
     if m.panel.visible then return true
     if m.epPanel.visible then return EpP_Key(key)
@@ -1605,11 +1600,13 @@ function onKeyEvent(key as string, press as boolean) as boolean
 end function
 
 sub onPartyText()
+    m.global.setField("uiAct", "PlayerScreen.onPartyText")
     m.partyLabel.text = m.top.partyText
     m.partyLabel.visible = m.top.partyText <> ""
 end sub
 
 sub onState()
+    m.global.setField("uiAct", "PlayerScreen.onState")
     try
         onState_Run()
     catch e
@@ -1618,6 +1615,7 @@ sub onState()
 end sub
 
 sub onPosition()
+    m.global.setField("uiAct", "PlayerScreen.onPosition")
     try
         onPosition_Run()
     catch e

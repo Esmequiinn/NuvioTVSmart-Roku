@@ -28,6 +28,7 @@ sub init()
 end sub
 
 sub onData()
+    m.global.setField("uiAct", "ExpandedCard.onData")
     d = m.top.data
     if d = invalid then return
     m.fromW = d.fromW
@@ -51,6 +52,7 @@ sub onData()
 end sub
 
 sub onTween()
+    m.global.setField("uiAct", "ExpandedCard.onTween")
     m.top.w = m.fromW + (m.toW - m.fromW) * m.tween.opacity
     setShift(m.top.w - m.fromW)
 end sub
@@ -60,6 +62,7 @@ sub setShift(v as float)
 end sub
 
 sub layout()
+    m.global.setField("uiAct", "ExpandedCard.layout")
     w = m.top.w
     h = m.top.h
     if w <= 0 or h <= 0 then return
@@ -116,11 +119,13 @@ sub placeLogo()
 end sub
 
 sub onLogo()
+    m.global.setField("uiAct", "ExpandedCard.onLogo")
     m.logoReady = m.logo.loadStatus = "ready" and m.logo.uri <> ""
     layout()
 end sub
 
 sub onOpen()
+    m.global.setField("uiAct", "ExpandedCard.onOpen")
     if not m.top.open
         setShift(0)
         m.grow.control = "stop"
@@ -133,6 +138,7 @@ sub onOpen()
 end sub
 
 sub onTrailer()
+    m.global.setField("uiAct", "ExpandedCard.onTrailer")
     t = m.top.trailer
     if t = invalid or Str_Of(t.url) = "" or not m.top.visible
         m.wantVideo = false
@@ -147,6 +153,7 @@ sub onTrailer()
 end sub
 
 sub onVideoState()
+    m.global.setField("uiAct", "ExpandedCard.onVideoState")
     state = m.video.state
     if state = "playing" and (not Bool_Of(m.wantVideo, false) or not m.top.open)
         m.video.control = "stop"

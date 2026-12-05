@@ -33,6 +33,7 @@ sub init()
 end sub
 
 sub onReset()
+    m.global.setField("uiAct", "PartyJoin.onReset")
     m.code = ""
     m.row = 0
     m.col = 0
@@ -42,6 +43,7 @@ sub onReset()
 end sub
 
 sub onProfile()
+    m.global.setField("uiAct", "PartyJoin.onProfile")
     p = m.top.profile
     m.seats.removeChildrenIndex(m.seats.getChildCount(), 0)
     if p = invalid then return
@@ -61,6 +63,7 @@ sub onProfile()
 end sub
 
 sub onStatus()
+    m.global.setField("uiAct", "PartyJoin.onStatus")
     m.status.text = m.top.status
 end sub
 
@@ -145,6 +148,7 @@ function canJoin() as boolean
 end function
 
 sub paint()
+    m.global.setField("uiAct", "PartyJoin.paint")
     if m.keyNodes = invalid then return
     for r = 0 to m.keyNodes.Count() - 1
         for c = 0 to m.keyNodes[r].Count() - 1
@@ -186,6 +190,7 @@ sub pressKey(k as string)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "PartyJoin.onKeyEvent")
     if not press then return true
     if key = "back"
         m.top.event = { type: "back" }

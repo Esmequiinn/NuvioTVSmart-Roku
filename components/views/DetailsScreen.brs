@@ -35,6 +35,7 @@ sub init()
 end sub
 
 sub onTrailer()
+    m.global.setField("uiAct", "DetailsScreen.onTrailer")
     stopTrailer()
     t = m.top.trailer
     if t = invalid or Str_Of(t.url) = "" then return
@@ -45,6 +46,7 @@ sub onTrailer()
 end sub
 
 sub startTrailer()
+    m.global.setField("uiAct", "DetailsScreen.startTrailer")
     t = m.top.trailer
     if t = invalid or Str_Of(t.url) = "" or not m.top.visible or not m.top.isInFocusChain() or m.opts.visible then return
     m.wantVideo = true
@@ -53,6 +55,7 @@ sub startTrailer()
 end sub
 
 sub onTrailerState()
+    m.global.setField("uiAct", "DetailsScreen.onTrailerState")
     state = m.video.state
     if state = "playing" and (not Bool_Of(m.wantVideo, false) or not m.top.visible)
         m.video.control = "stop"
@@ -91,10 +94,12 @@ sub endTrailer()
 end sub
 
 sub onVisible()
+    m.global.setField("uiAct", "DetailsScreen.onVisible")
     if not m.top.visible then stopTrailer()
 end sub
 
 sub onFocusIndex()
+    m.global.setField("uiAct", "DetailsScreen.onFocusIndex")
     m.index = m.top.focusIndex
     m.zone = "buttons"
     paintLower()
@@ -102,10 +107,12 @@ sub onFocusIndex()
 end sub
 
 sub render()
+    m.global.setField("uiAct", "DetailsScreen.render")
     m.hero.data = m.top.data
 end sub
 
 sub onExtra()
+    m.global.setField("uiAct", "DetailsScreen.onExtra")
     ex = m.top.extra
     m.lower.removeChildrenIndex(m.lower.getChildCount(), 0)
     m.seasonNodes = []
@@ -454,7 +461,7 @@ sub Poster_Node(it as object, i as integer)
     pic.loadHeight = 300
     pic.loadDisplayMode = "scaleToZoom"
     pic.uri = Str_Of(it.poster)
-    Mask_Caps(g, 200, 300, 18, "0x0C0C0FFF", true)
+    Mask_Caps(g, 200, 300, 18, "0x0C0C0FFF")
     ring = g.createChild("Poster")
     ring.uri = "pkg:/images/iring.9.png"
     ring.width = 200
@@ -734,10 +741,12 @@ function lowerKey(key as string) as boolean
 end function
 
 sub onStatus()
+    m.global.setField("uiAct", "DetailsScreen.onStatus")
     m.statusLabel.text = m.top.status
 end sub
 
 sub buildButtons()
+    m.global.setField("uiAct", "DetailsScreen.buildButtons")
     m.buttonRow.removeChildrenIndex(m.buttonRow.getChildCount(), 0)
     m.buttons = []
     defs = m.top.buttons
@@ -795,6 +804,7 @@ sub Buttons_Place()
 end sub
 
 sub paint()
+    m.global.setField("uiAct", "DetailsScreen.paint")
     focused = m.top.isInFocusChain() and m.zone = "buttons"
     for i = 0 to m.buttons.Count() - 1
         b = m.buttons[i]
@@ -811,6 +821,7 @@ sub paint()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "DetailsScreen.onKeyEvent")
     if not press then return false
     if m.opts.visible then return Opts_Key(key)
     if m.top.trailerPlaying

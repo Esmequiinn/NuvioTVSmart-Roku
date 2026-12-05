@@ -14,6 +14,7 @@ sub init()
 end sub
 
 sub onShow()
+    m.global.setField("uiAct", "ReminderCard.onShow")
     info = m.top.show
     if info = invalid then return
     m.queue.Push(info)
@@ -37,9 +38,11 @@ sub Card_Next()
 end sub
 
 sub onStay()
+    m.global.setField("uiAct", "ReminderCard.onStay")
     m.slideOut.control = "start"
 end sub
 
 sub onOutState()
+    m.global.setField("uiAct", "ReminderCard.onOutState")
     if m.slideOut.state = "stopped" then Card_Next()
 end sub

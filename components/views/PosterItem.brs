@@ -38,6 +38,7 @@ sub init()
 end sub
 
 sub onArtStatus()
+    m.global.setField("uiAct", "PosterItem.onArtStatus")
     m.frame.visible = m.art.loadStatus <> "ready"
     if m.art.loadStatus <> "failed" then return
     item = m.top.itemContent
@@ -65,6 +66,7 @@ function fieldOf(item as object, name as string) as string
 end function
 
 sub applyShift()
+    m.global.setField("uiAct", "PosterItem.applyShift")
     shift = m.global.expandShift
     if shift <= 0 and m.shifted <> true then return
     dx = 0
@@ -98,6 +100,7 @@ function itemIndex(item as object, parent as object) as integer
 end function
 
 sub onContent()
+    m.global.setField("uiAct", "PosterItem.onContent")
     item = m.top.itemContent
     if item = invalid then return
     if m.global.hasField("expandShift") then applyShift()
@@ -233,6 +236,7 @@ sub layoutCard(item as object)
 end sub
 
 sub onSize()
+    m.global.setField("uiAct", "PosterItem.onSize")
     w = m.top.width
     h = m.top.height
     if w <= 0 or h <= 0 then return
@@ -279,6 +283,7 @@ sub onSize()
 end sub
 
 sub paintRing()
+    m.global.setField("uiAct", "PosterItem.paintRing")
     if m.global.hasField("accent")
         m.ring.blendColor = m.global.accent
         m.watchedDot.blendColor = m.global.accent
@@ -307,6 +312,7 @@ sub Gif_Update(focused as boolean)
 end sub
 
 sub onWatched()
+    m.global.setField("uiAct", "PosterItem.onWatched")
     item = m.top.itemContent
     show = false
     if item <> invalid and item.hasField("watched") then show = item.watched = true
@@ -315,6 +321,7 @@ sub onWatched()
 end sub
 
 sub onItemFocus()
+    m.global.setField("uiAct", "PosterItem.onItemFocus")
     if m.top.focusPercent > 0.001 then m.gotPercent = true
     item = m.top.itemHasFocus
     if m.gotPercent = true then item = m.top.focusPercent > 0.5

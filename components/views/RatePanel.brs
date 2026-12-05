@@ -32,6 +32,7 @@ sub init()
 end sub
 
 sub onData()
+    m.global.setField("uiAct", "RatePanel.onData")
     d = m.top.data
     if type(d) <> "roAssociativeArray" then return
     m.current = ToInt(d.value, 0)
@@ -142,6 +143,7 @@ sub finish(action as string)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "RatePanel.onKeyEvent")
     if not press then return false
     if key = "back"
         finish("cancel")

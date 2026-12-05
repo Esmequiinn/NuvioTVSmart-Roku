@@ -43,6 +43,7 @@ sub init()
 end sub
 
 sub layout()
+    m.global.setField("uiAct", "Hero.layout")
     if m.top.fullscreen
         m.backdrop.translation = [0, 0]
         m.backdrop.width = 1920
@@ -168,10 +169,12 @@ sub Hero_Ratings(list as dynamic)
 end sub
 
 sub render()
+    m.global.setField("uiAct", "Hero.render")
     d = m.top.data
     if d = invalid then return
     m.title.text = textOf(d.title)
-    logo = localOf(Img_Sized(textOf(d.logo), "w500"))
+    m.logoRemote = Img_Sized(textOf(d.logo), "w500")
+    logo = localOf(m.logoRemote)
     if d.logoPending = true then logo = ""
     if logo <> m.lastLogo
         m.lastLogo = logo
@@ -200,7 +203,8 @@ sub render()
     m.rating.text = rating
     m.metaLine.text = textOf(d.metaLine)
     m.description.text = textOf(d.description)
-    bg = localOf(Img_Sized(textOf(d.background), "w1280"))
+    m.bgRemote = Img_Sized(textOf(d.background), "w1280")
+    bg = localOf(m.bgRemote)
     if bg = m.backdrop.uri then
         m.bgWant = ""
     else if bg = ""
@@ -221,12 +225,14 @@ sub render()
 end sub
 
 sub onBgWait()
+    m.global.setField("uiAct", "Hero.onBgWait")
     if m.bgWant = "" then return
     m.backdrop.uri = m.bgWant
     m.bgWant = ""
 end sub
 
 sub onPreload()
+    m.global.setField("uiAct", "Hero.onPreload")
     list = m.top.preload
     if type(list) <> "roArray" then return
     urls = []
@@ -234,19 +240,23 @@ sub onPreload()
         url = textOf(entry.url)
         if url <> ""
             if entry.kind = "logo" then url = Img_Sized(url, "w500") else url = Img_Sized(url, "w1280")
-            if Left(url, 4) = "http" and not m.local.DoesExist(url) and not m.pending.DoesExist(url)
+            if Left(url, 4) = "http" and not m.local.DoesExist(url) and not m.pending.DoesExist(url) and urls.Count() < 10
                 m.pending[url] = true
                 urls.Push(url)
             end if
         end if
     end for
     if urls.Count() = 0 then return
-    if m.cacheJobs.Count() >= 3
+    light = Perf_Light()
+    maxJobs = 2
+    if light then maxJobs = 1
+    while m.cacheJobs.Count() >= maxJobs
         old = m.cacheJobs.Shift()
         old.cancel = true
-    end if
+    end while
     task = CreateObject("roSGNode", "PosterCacheTask")
     task.quick = true
+    if light then task.slots = 1 else task.slots = 2
     task.urls = urls
     task.observeField("result", "onCacheDone")
     task.control = "RUN"
@@ -254,6 +264,7 @@ sub onPreload()
 end sub
 
 sub onCacheDone(event as object)
+    m.global.setField("uiAct", "Hero.onCacheDone")
     task = event.getRoSGNode()
     for i = 0 to m.cacheJobs.Count() - 1
         if m.cacheJobs[i].isSameNode(task)
@@ -284,8 +295,15 @@ function localOf(url as string) as string
 end function
 
 sub onBgNext()
+    m.global.setField("uiAct", "Hero.onBgNext")
     status = m.bgNext.loadStatus
     if m.bgWant = "" or m.bgNext.uri <> m.bgWant then return
+    if status = "failed" and Left(m.bgWant, 4) <> "http" and Left(Str_Of(m.bgRemote), 4) = "http"
+        m.local.Delete(m.bgRemote)
+        m.bgWant = m.bgRemote
+        m.bgNext.uri = m.bgRemote
+        return
+    end if
     if status = "ready" or status = "failed"
         m.bgWait.control = "stop"
         m.backdrop.uri = m.bgWant
@@ -294,6 +312,7 @@ sub onBgNext()
 end sub
 
 sub onLogoStatus()
+    m.global.setField("uiAct", "Hero.onLogoStatus")
     status = m.logo.loadStatus
     if status = "ready" and m.logo.uri <> ""
         bw = m.logo.bitmapWidth
@@ -310,6 +329,12 @@ sub onLogoStatus()
         m.logo.visible = true
         m.title.visible = false
     else if status = "failed"
+        if m.logo.uri <> "" and Left(m.logo.uri, 4) <> "http" and Left(Str_Of(m.logoRemote), 4) = "http"
+            m.local.Delete(m.logoRemote)
+            m.lastLogo = m.logoRemote
+            m.logo.uri = m.logoRemote
+            return
+        end if
         m.logo.visible = false
         m.title.visible = true
     end if
@@ -322,6 +347,7 @@ function textOf(v as dynamic) as string
 end function
 
 sub onTrailer()
+    m.global.setField("uiAct", "Hero.onTrailer")
     t = m.top.trailer
     if t = invalid or Str_Of(t.url) = ""
         m.wantVideo = false
@@ -340,6 +366,7 @@ sub onTrailer()
 end sub
 
 sub onVideoState()
+    m.global.setField("uiAct", "Hero.onVideoState")
     state = m.video.state
     if state = "playing" and not Bool_Of(m.wantVideo, false)
         m.video.control = "stop"
@@ -382,10 +409,12 @@ sub Hero_Immersive(on as boolean)
 end sub
 
 sub onVideoMode()
+    m.global.setField("uiAct", "Hero.onVideoMode")
     m.backdrop.visible = not m.top.videoMode
 end sub
 
 sub onDots()
+    m.global.setField("uiAct", "Hero.onDots")
     d = m.top.dots
     count = 0
     index = 0

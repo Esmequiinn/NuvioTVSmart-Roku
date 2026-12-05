@@ -156,6 +156,7 @@ function Sheet_MakeRow(withDivider as boolean, withSwatch as boolean) as object
 end function
 
 sub render()
+    m.global.setField("uiAct", "ActionSheet.render")
     cfg = m.top.config
     if cfg = invalid then return
     m.items = []
@@ -335,6 +336,7 @@ sub Sheet_PaintSlot(n as object, active as boolean)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "ActionSheet.onKeyEvent")
     if not press then return true
     if key = "options"
         m.top.closed = true

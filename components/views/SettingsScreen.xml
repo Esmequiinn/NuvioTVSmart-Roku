@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <component name="SettingsScreen" extends="Group">
     <interface>
-        <field id="model" type="assocarray" onChange="render" />
+        <field id="model" type="assocarray" onChange="onModel" />
         <field id="accent" type="string" value="0x7C4DFFFF" onChange="paint" />
         <field id="event" type="assocarray" alwaysNotify="true" />
         <field id="back" type="boolean" alwaysNotify="true" />

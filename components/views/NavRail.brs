@@ -94,10 +94,12 @@ sub Nav_Build()
 end sub
 
 sub onDiscover()
+    m.global.setField("uiAct", "NavRail.onDiscover")
     Nav_Build()
 end sub
 
 sub onFocusChanged()
+    m.global.setField("uiAct", "NavRail.onFocusChanged")
     if m.top.hasFocus()
         for i = 0 to m.defs.Count() - 1
             if m.defs[i].id = m.top.active then m.index = i
@@ -107,6 +109,7 @@ sub onFocusChanged()
 end sub
 
 sub onPillTimer()
+    m.global.setField("uiAct", "NavRail.onPillTimer")
     m.pillShort = true
     paint()
 end sub
@@ -170,6 +173,7 @@ sub Nav_Put(node as object, key as string, field as string, value as dynamic)
 end sub
 
 sub paint()
+    m.global.setField("uiAct", "NavRail.paint")
     if m.nodes = invalid then return
     expanded = m.top.isInFocusChain()
     modern = m.top.modern
@@ -248,6 +252,7 @@ sub Nav_Move(previous as integer)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.global.setField("uiAct", "NavRail.onKeyEvent")
     if not press then return false
     if m.global.hasField("activity") then m.global.activity = true
     if key = "up"
