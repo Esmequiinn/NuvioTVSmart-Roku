@@ -135,7 +135,6 @@ Algunas funciones todavía no se han probado. Si pruebas alguna de las marcadas 
 | Saltar intro, resumen y créditos | ✅ Funciona |
 | Estilo de subtítulos y filtro SDH | ✅ Funciona |
 | Menú de subtítulos por idioma, sincronización y Sincronizar línea | ✅ Funciona |
-| Archivos .ts con adelantar y todos sus audios | ⚠️ Sin probar |
 | Panel de fuentes dentro del reproductor | ✅ Funciona |
 | Calificaciones con estrellas | ✅ Funciona |
 | Marcar visto que se manda a Trakt, Simkl y MDBList | ⚠️ Sin probar |
@@ -155,6 +154,11 @@ Algunas funciones todavía no se han probado. Si pruebas alguna de las marcadas 
 | Películas y series de IPTV (filas en el inicio, Ver todo, búsqueda, detalles y Corregir coincidencia) | ⚠️ Sin probar |
 | Recorrer la guía desde la barra del canal de IPTV | ⚠️ Sin probar |
 | Zoom de pantalla en el reproductor y en IPTV | ⚠️ Sin probar |
+| Ver todo en bibliotecas de Jellyfin, Emby y Plex, y Tus servidores en Biblioteca | ⚠️ Sin probar |
+| Trakt, Simkl y MDBList por separado en cada perfil | ⚠️ Sin probar |
+| Compartir una lista de IPTV con los perfiles que elijas | ⚠️ Sin probar |
+| Modo de rendimiento (Automático, Ligero, Normal) | ⚠️ Sin probar |
+| Edición IPTV Lite | ⚠️ Sin probar |
 | Biblioteca en la nube (TorBox, Premiumize, Real-Debrid) | ⚠️ Sin probar |
 | Calificaciones (Trakt, Simkl, MDBList) | ✅ Funciona |
 | Opciones de Seguir viendo | ✅ Funciona |
@@ -195,7 +199,7 @@ Algunas funciones todavía no se han probado. Si pruebas alguna de las marcadas 
 El canal se instala con el Modo Desarrollador de Roku (sideload). Solo tienes que activarlo una vez.
 
 1. **Descarga el canal.** Baja el `.zip` más reciente de la página de [Releases](../../releases). No lo descomprimas.
-   Hay dos zips: `NuvioTV-Roku-<versión>-beta.zip` es el canal normal y `NuvioTV-Roku-<versión>-IPTV.zip` es el mismo canal con TV en vivo (M3U y Xtream). Instala solo uno de los dos.
+   Hay tres zips: `NuvioTV-Roku-<versión>-beta.zip` es el canal normal y `NuvioTV-Roku-<versión>-IPTV.zip` es el mismo canal con TV en vivo (M3U y Xtream). `NuvioTV-Roku-<versión>-IPTV-Lite.zip` es la edición IPTV para los Roku que se traban o se cierran con listas muy grandes. Instala solo uno.
 2. **Activa el Modo Desarrollador.** Con el control de tu Roku presiona: `Inicio` ×3, `Arriba` ×2, `Derecha`, `Izquierda`, `Derecha`, `Izquierda`, `Derecha`. Acepta el acuerdo, elige una contraseña y deja que el Roku se reinicie. Anota la dirección IP que aparece (por ejemplo `192.168.1.50`).
 3. **Abre el instalador.** En una computadora o celular conectado al mismo Wi-Fi, abre `http://IP_DE_TU_ROKU` en el navegador. Entra con el usuario `rokudev` y la contraseña que elegiste.
 4. **Sube el zip.** Haz clic en **Upload**, elige el `.zip` que descargaste y haz clic en **Install with zip**. El canal se abre solo cuando termina.
@@ -253,6 +257,8 @@ Para la edición con IPTV, agrega esta línea al `manifest` antes de comprimir (
 edition=iptv
 ```
 
+Para la edición IPTV Lite, agrega también `lite=1`.
+
 ### Traducciones
 
 Los textos de la interfaz están escritos en español en el código y se traducen con los archivos de `locale/` (`en.json`, `pt.json`, `fr.json`, `de.json`, `it.json`, `nl.json`, `pl.json`, `tr.json`, `ro.json`, `cs.json` y `hu.json`). Los idiomas nuevos usan las traducciones de Nuvio TV cuando el texto es el mismo, y el resto se tradujo para este canal, así que algunas frases pueden sonar raras. Los idiomas con otros alfabetos (como ruso, griego, árabe, chino o japonés) no se incluyeron porque puede que la fuente del sistema del Roku no los muestre. Los pull requests que agreguen o mejoren traducciones son bienvenidos.
@@ -268,4 +274,5 @@ Los reportes de errores, problemas, ideas y sugerencias son muy bienvenidos. Abr
 - Basado en [Nuvio](https://github.com/NuvioMedia) del equipo de Nuvio. El nombre y los logos de Nuvio pertenecen a sus dueños.
 - Mejoras de subtítulos, debrid y TorBox por [@BenedettiLucca](https://github.com/BenedettiLucca) ([PR #32](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/32)).
 - Arreglo de catálogos en Descubrir por [@JoshRob297](https://github.com/JoshRob297) ([PR #33](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/33)).
+- Arreglo del inicio que se volvía a cargar una y otra vez después de elegir un perfil por [@Tvpstone](https://github.com/Tvpstone) ([PR #42](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/42)).
 - Con licencia [GNU General Public License v3.0](LICENSE).

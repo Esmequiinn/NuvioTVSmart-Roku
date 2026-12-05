@@ -135,7 +135,6 @@ Some features haven't been tried yet. If you test any of the **Not tested yet** 
 | Skip intro, recap and credits | ✅ Working |
 | Subtitle style and SDH filtering | ✅ Working |
 | Subtitles menu by language, sync and Sync line | ✅ Working |
-| Seekable .ts files with all their audio tracks | ⚠️ Not tested yet |
 | Sources panel inside the player | ✅ Working |
 | Star ratings | ✅ Working |
 | Mark as watched sent to Trakt, Simkl and MDBList | ⚠️ Not tested yet |
@@ -155,6 +154,11 @@ Some features haven't been tried yet. If you test any of the **Not tested yet** 
 | IPTV movies and series (home rows, See all, search, details and Fix match) | ⚠️ Not tested yet |
 | Browse the guide from the IPTV channel bar | ⚠️ Not tested yet |
 | Screen zoom in the player and in IPTV | ⚠️ Not tested yet |
+| See all for Jellyfin, Emby and Plex libraries, and Your servers in Library | ⚠️ Not tested yet |
+| Trakt, Simkl and MDBList separate for each profile | ⚠️ Not tested yet |
+| Share an IPTV list with chosen profiles | ⚠️ Not tested yet |
+| Performance mode (Automatic, Light, Normal) | ⚠️ Not tested yet |
+| IPTV Lite edition | ⚠️ Not tested yet |
 | Cloud library (TorBox, Premiumize, Real-Debrid) | ⚠️ Not tested yet |
 | Ratings (Trakt, Simkl, MDBList) | ✅ Working |
 | Continue Watching options | ✅ Working |
@@ -195,7 +199,7 @@ Some features haven't been tried yet. If you test any of the **Not tested yet** 
 The channel is installed with Roku's Developer Mode (sideloading). You only need to enable it once.
 
 1. **Download the channel.** Get the latest `.zip` from the [Releases](../../releases) page. Don't unzip it.
-   There are two zips: `NuvioTV-Roku-<version>-beta.zip` is the regular channel and `NuvioTV-Roku-<version>-IPTV.zip` is the same channel plus Live TV (M3U and Xtream). Install only one of them.
+   There are three zips: `NuvioTV-Roku-<version>-beta.zip` is the regular channel and `NuvioTV-Roku-<version>-IPTV.zip` is the same channel plus Live TV (M3U and Xtream). `NuvioTV-Roku-<version>-IPTV-Lite.zip` is the IPTV edition for Rokus that freeze or close with very big playlists. Install only one of them.
 2. **Enable Developer Mode.** With your Roku remote, press: `Home` ×3, `Up` ×2, `Right`, `Left`, `Right`, `Left`, `Right`. Accept the agreement, choose a password and let the Roku restart. Write down the IP address it shows (for example `192.168.1.50`).
 3. **Open the installer.** On a computer or phone on the same Wi-Fi, open `http://YOUR_ROKU_IP` in a browser. Sign in with the user `rokudev` and the password you chose.
 4. **Upload the zip.** Click **Upload**, pick the `.zip` you downloaded and click **Install with zip**. The channel opens by itself when it's done.
@@ -253,6 +257,8 @@ For the IPTV edition, add this line to `manifest` before zipping (you can also c
 edition=iptv
 ```
 
+For the IPTV Lite edition, also add `lite=1`.
+
 ### Translations
 
 Interface text is written in Spanish in the code and translated through the files in `locale/` (`en.json`, `pt.json`, `fr.json`, `de.json`, `it.json`, `nl.json`, `pl.json`, `tr.json`, `ro.json`, `cs.json` and `hu.json`). The new languages reuse the Nuvio TV translations where the text is the same, and the rest was translated for this channel, so some phrases may sound off. Languages with other alphabets (like Russian, Greek, Arabic, Chinese or Japanese) aren't included because the Roku system font may not show them. Pull requests that add or improve translations are welcome.
@@ -268,5 +274,6 @@ Bug reports, problems, ideas and feature requests are all very welcome. Open an 
 - Based on [Nuvio](https://github.com/NuvioMedia) by the Nuvio team. Nuvio name and logos belong to their owners.
 - Subtitle, debrid and TorBox improvements by [@BenedettiLucca](https://github.com/BenedettiLucca) ([PR #32](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/32)).
 - Discover catalogs fix by [@JoshRob297](https://github.com/JoshRob297) ([PR #33](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/33)).
+- Fix for the home loading over and over after picking a profile by [@Tvpstone](https://github.com/Tvpstone) ([PR #42](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/42)).
 - Licensed under the [GNU General Public License v3.0](LICENSE).
 - Thanks to everyone who reports bugs and tests new versions.
