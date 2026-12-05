@@ -461,6 +461,9 @@ end sub
 sub onCatalogsEarly(event as object)
     task = event.getRoSGNode()
     if m.catalogTask = invalid or not task.isSameNode(m.catalogTask) then return
+    ' The early ContentNode becomes m.homeRows.content; later edits to those rows
+    ' re-fire this observer, so handle it once per task.
+    task.unobserveField("early")
     Home_TakeTask(task)
     content = task.early
     if content = invalid or content.getChildCount() = 0 then return
@@ -470,6 +473,9 @@ end sub
 sub onCatalogsLoaded(event as object)
     task = event.getRoSGNode()
     if m.catalogTask = invalid or not task.isSameNode(m.catalogTask) then return
+    ' Same as onCatalogsEarly: the content node is shown and then edited in place.
+    task.unobserveField("content")
+    task.unobserveField("early")
     Home_TakeTask(task)
     if task.manifests = invalid or task.manifests.Count() = 0
         m.manifests = []
