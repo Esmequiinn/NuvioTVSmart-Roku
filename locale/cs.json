@@ -1280,5 +1280,16 @@
  "Zoom ligero": "M\u00edrn\u00e9 p\u0159ibl\u00ed\u017een\u00ed",
  "Zoom (llenar pantalla)": "P\u0159ibl\u00ed\u017eit (vyplnit obrazovku)",
  "OK: canal  \u00b7  Izquierda: grupos  \u00b7  Play/Pausa: opciones": "OK: kan\u00e1l  \u00b7  Vlevo: skupiny  \u00b7  Play/Pauza: mo\u017enosti",
- "Con recordatorio": "S p\u0159ipom\u00ednkou"
+ "Con recordatorio": "S p\u0159ipom\u00ednkou",
+ "Compartir con perfiles": "Sd\u00edlet s profily",
+ "Elige qu\u00e9 perfiles pueden ver la lista {n}.": "Vyber, kter\u00e9 profily uvid\u00ed seznam {n}.",
+ "Compartida con {p}": "Sd\u00edleno s: {p}",
+ "No hay otros perfiles. Crea uno en Ajustes > Perfiles.": "Nejsou \u017e\u00e1dn\u00e9 dal\u0161\u00ed profily. Vytvo\u0159 ho v Nastaven\u00ed > Profily.",
+ "Tus servidores": "Tvoje servery",
+ "Ligero": "Lehk\u00fd",
+ "ligero": "lehk\u00fd",
+ "Modo de rendimiento": "Re\u017eim v\u00fdkonu",
+ "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "Lehk\u00fd stahuje m\u00e9n\u011b v\u011bc\u00ed najednou a p\u0159ipravuje m\u00e9n\u011b plak\u00e1t\u016f dop\u0159edu, pro pomalej\u0161\u00ed Roku. Kvalita obrazu ani videa se nem\u011bn\u00ed. Automatick\u00fd ho zapne s\u00e1m, kdy\u017e se tv\u016fj Roku \u010dasto zasek\u00e1v\u00e1.",
+ "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "Velk\u00fd seznam: pr\u016fvodce se na\u010d\u00edt\u00e1 kan\u00e1l po kan\u00e1lu, jak proch\u00e1z\u00ed\u0161.",
+ "Por canal": "Po kan\u00e1lech"
 }

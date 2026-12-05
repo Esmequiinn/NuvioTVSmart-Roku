@@ -1280,5 +1280,16 @@
  "Zoom ligero": "Leichter Zoom",
  "Zoom (llenar pantalla)": "Zoom (Bildschirm f\u00fcllen)",
  "OK: canal  \u00b7  Izquierda: grupos  \u00b7  Play/Pausa: opciones": "OK: Sender  \u00b7  Links: Gruppen  \u00b7  Play/Pause: Optionen",
- "Con recordatorio": "Mit Erinnerung"
+ "Con recordatorio": "Mit Erinnerung",
+ "Compartir con perfiles": "Mit Profilen teilen",
+ "Elige qu\u00e9 perfiles pueden ver la lista {n}.": "W\u00e4hle, welche Profile die Liste {n} sehen k\u00f6nnen.",
+ "Compartida con {p}": "Geteilt mit {p}",
+ "No hay otros perfiles. Crea uno en Ajustes > Perfiles.": "Es gibt keine anderen Profile. Erstelle eins unter Einstellungen > Profile.",
+ "Tus servidores": "Deine Server",
+ "Ligero": "Leicht",
+ "ligero": "leicht",
+ "Modo de rendimiento": "Leistungsmodus",
+ "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "Leicht l\u00e4dt weniger gleichzeitig herunter und bereitet weniger Poster im Voraus vor, f\u00fcr langsamere Rokus. Bild- und Videoqualit\u00e4t bleiben gleich. Automatisch schaltet es selbst ein, wenn dein Roku oft h\u00e4ngt.",
+ "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "Gro\u00dfe Liste: Der Guide l\u00e4dt Sender f\u00fcr Sender, w\u00e4hrend du st\u00f6berst.",
+ "Por canal": "Pro Sender"
 }

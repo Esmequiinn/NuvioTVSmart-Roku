@@ -1280,5 +1280,16 @@
  "Zoom ligero": "Zoom leggero",
  "Zoom (llenar pantalla)": "Zoom (riempi lo schermo)",
  "OK: canal  \u00b7  Izquierda: grupos  \u00b7  Play/Pausa: opciones": "OK: canale  \u00b7  Sinistra: gruppi  \u00b7  Play/Pausa: opzioni",
- "Con recordatorio": "Promemoria impostato"
+ "Con recordatorio": "Promemoria impostato",
+ "Compartir con perfiles": "Condividi con i profili",
+ "Elige qu\u00e9 perfiles pueden ver la lista {n}.": "Scegli quali profili possono vedere la lista {n}.",
+ "Compartida con {p}": "Condivisa con {p}",
+ "No hay otros perfiles. Crea uno en Ajustes > Perfiles.": "Non ci sono altri profili. Creane uno in Impostazioni > Profili.",
+ "Tus servidores": "I tuoi server",
+ "Ligero": "Leggero",
+ "ligero": "leggero",
+ "Modo de rendimiento": "Modalit\u00e0 prestazioni",
+ "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "Leggero scarica meno cose insieme e prepara meno locandine in anticipo, per i Roku pi\u00f9 lenti. La qualit\u00e0 di immagine e video non cambia. Automatico lo attiva da solo se il tuo Roku si blocca spesso.",
+ "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "Lista grande: la guida si carica canale per canale mentre navighi.",
+ "Por canal": "Per canale"
 }

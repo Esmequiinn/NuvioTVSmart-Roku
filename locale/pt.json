@@ -1280,5 +1280,16 @@
  "Zoom ligero": "Zoom leve",
  "Zoom (llenar pantalla)": "Zoom (preencher a tela)",
  "OK: canal  \u00b7  Izquierda: grupos  \u00b7  Play/Pausa: opciones": "OK: canal  \u00b7  Esquerda: grupos  \u00b7  Play/Pausa: op\u00e7\u00f5es",
- "Con recordatorio": "Com lembrete"
+ "Con recordatorio": "Com lembrete",
+ "Compartir con perfiles": "Compartilhar com perfis",
+ "Elige qu\u00e9 perfiles pueden ver la lista {n}.": "Escolha quais perfis podem ver a lista {n}.",
+ "Compartida con {p}": "Compartilhada com {p}",
+ "No hay otros perfiles. Crea uno en Ajustes > Perfiles.": "N\u00e3o h\u00e1 outros perfis. Crie um em Ajustes > Perfis.",
+ "Tus servidores": "Seus servidores",
+ "Ligero": "Leve",
+ "ligero": "leve",
+ "Modo de rendimiento": "Modo de desempenho",
+ "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "Leve baixa menos coisas ao mesmo tempo e prepara menos p\u00f4steres com anteced\u00eancia, para Rokus mais lentos. N\u00e3o muda a qualidade de imagem nem de v\u00eddeo. Autom\u00e1tico ativa sozinho se o seu Roku travar com frequ\u00eancia.",
+ "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "Lista grande: o guia carrega canal por canal enquanto voc\u00ea navega.",
+ "Por canal": "Por canal"
 }

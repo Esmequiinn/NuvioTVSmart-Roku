@@ -1280,5 +1280,16 @@
  "Zoom ligero": "Hafif yak\u0131nla\u015ft\u0131rma",
  "Zoom (llenar pantalla)": "Yak\u0131nla\u015ft\u0131r (ekran\u0131 doldur)",
  "OK: canal  \u00b7  Izquierda: grupos  \u00b7  Play/Pausa: opciones": "OK: kanal  \u00b7  Sol: gruplar  \u00b7  Oynat/Duraklat: se\u00e7enekler",
- "Con recordatorio": "Hat\u0131rlat\u0131c\u0131 kuruldu"
+ "Con recordatorio": "Hat\u0131rlat\u0131c\u0131 kuruldu",
+ "Compartir con perfiles": "Profillerle payla\u015f",
+ "Elige qu\u00e9 perfiles pueden ver la lista {n}.": "{n} listesini hangi profillerin g\u00f6rebilece\u011fini se\u00e7.",
+ "Compartida con {p}": "Payla\u015f\u0131lan: {p}",
+ "No hay otros perfiles. Crea uno en Ajustes > Perfiles.": "Ba\u015fka profil yok. Ayarlar > Profiller'den bir tane olu\u015ftur.",
+ "Tus servidores": "Sunucular\u0131n",
+ "Ligero": "Hafif",
+ "ligero": "hafif",
+ "Modo de rendimiento": "Performans modu",
+ "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "Hafif, daha yava\u015f Roku'lar i\u00e7in ayn\u0131 anda daha az \u015fey indirir ve \u00f6nceden daha az poster haz\u0131rlar. G\u00f6r\u00fcnt\u00fc ve video kalitesini de\u011fi\u015ftirmez. Otomatik, Roku'n s\u0131k s\u0131k tak\u0131l\u0131rsa kendili\u011finden a\u00e7ar.",
+ "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "B\u00fcy\u00fck liste: rehber, gezinirken kanal kanal y\u00fcklenir.",
+ "Por canal": "Kanal ba\u015f\u0131na"
 }

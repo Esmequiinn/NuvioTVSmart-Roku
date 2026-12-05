@@ -1280,5 +1280,16 @@
  "Zoom ligero": "Zoom u\u0219or",
  "Zoom (llenar pantalla)": "Zoom (umple ecranul)",
  "OK: canal  \u00b7  Izquierda: grupos  \u00b7  Play/Pausa: opciones": "OK: canal  \u00b7  St\u00e2nga: grupuri  \u00b7  Redare/Pauz\u0103: op\u021biuni",
- "Con recordatorio": "Memento setat"
+ "Con recordatorio": "Memento setat",
+ "Compartir con perfiles": "Partajeaz\u0103 cu profiluri",
+ "Elige qu\u00e9 perfiles pueden ver la lista {n}.": "Alege ce profiluri pot vedea lista {n}.",
+ "Compartida con {p}": "Partajat\u0103 cu {p}",
+ "No hay otros perfiles. Crea uno en Ajustes > Perfiles.": "Nu exist\u0103 alte profiluri. Creeaz\u0103 unul \u00een Set\u0103ri > Profiluri.",
+ "Tus servidores": "Serverele tale",
+ "Ligero": "U\u0219or",
+ "ligero": "u\u0219or",
+ "Modo de rendimiento": "Mod de performan\u021b\u0103",
+ "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "U\u0219or descarc\u0103 mai pu\u021bine lucruri deodat\u0103 \u0219i preg\u0103te\u0219te mai pu\u021bine postere \u00een avans, pentru Roku mai lente. Nu schimb\u0103 calitatea imaginii sau a video. Automat \u00eel porne\u0219te singur dac\u0103 Roku se blocheaz\u0103 des.",
+ "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "List\u0103 mare: ghidul se \u00eencarc\u0103 canal cu canal \u00een timp ce navighezi.",
+ "Por canal": "Pe canal"
 }

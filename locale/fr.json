@@ -1280,5 +1280,16 @@
  "Zoom ligero": "Zoom l\u00e9ger",
  "Zoom (llenar pantalla)": "Zoom (remplir l'\u00e9cran)",
  "OK: canal  \u00b7  Izquierda: grupos  \u00b7  Play/Pausa: opciones": "OK : cha\u00eene  \u00b7  Gauche : groupes  \u00b7  Lecture/Pause : options",
- "Con recordatorio": "Rappel activ\u00e9"
+ "Con recordatorio": "Rappel activ\u00e9",
+ "Compartir con perfiles": "Partager avec des profils",
+ "Elige qu\u00e9 perfiles pueden ver la lista {n}.": "Choisis les profils qui peuvent voir la liste {n}.",
+ "Compartida con {p}": "Partag\u00e9e avec {p}",
+ "No hay otros perfiles. Crea uno en Ajustes > Perfiles.": "Il n'y a pas d'autres profils. Cr\u00e9e-en un dans R\u00e9glages > Profils.",
+ "Tus servidores": "Tes serveurs",
+ "Ligero": "L\u00e9ger",
+ "ligero": "l\u00e9ger",
+ "Modo de rendimiento": "Mode de performance",
+ "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "L\u00e9ger t\u00e9l\u00e9charge moins de choses \u00e0 la fois et pr\u00e9pare moins d'affiches \u00e0 l'avance, pour les Roku plus lents. La qualit\u00e9 d'image et de vid\u00e9o ne change pas. Automatique l'active tout seul si ton Roku se bloque souvent.",
+ "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "Grande liste : le guide se charge cha\u00eene par cha\u00eene pendant que tu navigues.",
+ "Por canal": "Par cha\u00eene"
 }

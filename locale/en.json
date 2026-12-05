@@ -1280,5 +1280,16 @@
  "Zoom ligero": "Light zoom",
  "Zoom (llenar pantalla)": "Zoom (fill screen)",
  "OK: canal  \u00b7  Izquierda: grupos  \u00b7  Play/Pausa: opciones": "OK: channel  \u00b7  Left: groups  \u00b7  Play/Pause: options",
- "Con recordatorio": "Reminder set"
+ "Con recordatorio": "Reminder set",
+ "Compartir con perfiles": "Share with profiles",
+ "Elige qu\u00e9 perfiles pueden ver la lista {n}.": "Choose which profiles can see the list {n}.",
+ "Compartida con {p}": "Shared with {p}",
+ "No hay otros perfiles. Crea uno en Ajustes > Perfiles.": "There are no other profiles. Create one in Settings > Profiles.",
+ "Tus servidores": "Your servers",
+ "Ligero": "Light",
+ "ligero": "light",
+ "Modo de rendimiento": "Performance mode",
+ "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "Light downloads fewer things at once and prepares fewer posters ahead of time, for slower Rokus. It doesn't change picture or video quality. Automatic turns it on by itself if your Roku keeps freezing.",
+ "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "Large playlist: the guide loads channel by channel as you browse.",
+ "Por canal": "Per channel"
 }

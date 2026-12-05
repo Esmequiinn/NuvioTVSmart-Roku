@@ -1280,5 +1280,16 @@
  "Zoom ligero": "Lekkie powi\u0119kszenie",
  "Zoom (llenar pantalla)": "Powi\u0119kszenie (wype\u0142nij ekran)",
  "OK: canal  \u00b7  Izquierda: grupos  \u00b7  Play/Pausa: opciones": "OK: kana\u0142  \u00b7  Lewo: grupy  \u00b7  Odtw\u00f3rz/Pauza: opcje",
- "Con recordatorio": "Przypomnienie ustawione"
+ "Con recordatorio": "Przypomnienie ustawione",
+ "Compartir con perfiles": "Udost\u0119pnij profilom",
+ "Elige qu\u00e9 perfiles pueden ver la lista {n}.": "Wybierz, kt\u00f3re profile widz\u0105 list\u0119 {n}.",
+ "Compartida con {p}": "Udost\u0119pniona: {p}",
+ "No hay otros perfiles. Crea uno en Ajustes > Perfiles.": "Brak innych profili. Utw\u00f3rz go w Ustawienia > Profile.",
+ "Tus servidores": "Twoje serwery",
+ "Ligero": "Lekki",
+ "ligero": "lekki",
+ "Modo de rendimiento": "Tryb wydajno\u015bci",
+ "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "Lekki pobiera mniej rzeczy naraz i przygotowuje mniej plakat\u00f3w z wyprzedzeniem, dla wolniejszych Roku. Nie zmienia jako\u015bci obrazu ani wideo. Automatyczny w\u0142\u0105cza go sam, je\u015bli Roku cz\u0119sto si\u0119 zacina.",
+ "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "Du\u017ca lista: przewodnik \u0142aduje si\u0119 kana\u0142 po kanale podczas przegl\u0105dania.",
+ "Por canal": "Na kana\u0142"
 }
