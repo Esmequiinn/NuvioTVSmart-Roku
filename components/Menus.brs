@@ -58,6 +58,7 @@ sub goHome()
 end sub
 
 sub onListBack()
+    m.lastAct = "onListBack"
     if m.busy
         cancelBusy()
         return
@@ -72,6 +73,7 @@ sub onListBack()
 end sub
 
 sub onListSelected()
+    m.lastAct = "onListSelected"
     if m.busy or m.stack.Count() = 0 then return
     top = m.stack.Peek()
     index = m.list.selected

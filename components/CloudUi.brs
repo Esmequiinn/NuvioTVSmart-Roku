@@ -40,6 +40,7 @@ sub Cloud_Run(params as object, busyText as string)
 end sub
 
 sub onCloudDone(event as object)
+    m.lastAct = "onCloudDone"
     task = event.getRoSGNode()
     if m.cloudTask = invalid or not task.isSameNode(m.cloudTask) then return
     m.cloudTask = invalid

@@ -150,30 +150,48 @@ function Badge_Compact(raw as dynamic) as object
     end if
     if type(data) <> "roAssociativeArray" then return []
     imports = []
-    if type(data.imports) = "roArray"
-        imports = data.imports
-    else if type(data.filters) = "roArray"
+    list = Badge_J(data, "imports")
+    if type(list) = "roArray"
+        imports = list
+    else if type(Badge_J(data, "filters")) = "roArray"
         imports = [data]
     end if
     chosen = invalid
     for each imp in imports
-        if type(imp) = "roAssociativeArray" and chosen = invalid
-            if Bool_Of(imp.isActive, true) then chosen = imp
+        if type(imp) = "roAssociativeArray" and chosen = invalid and type(Badge_J(imp, "filters")) = "roArray"
+            active = Badge_J(imp, "isActive")
+            if active = invalid then active = Badge_J(imp, "active")
+            if Bool_Of(active, true) then chosen = imp
         end if
     end for
-    if chosen = invalid and imports.Count() > 0 then chosen = imports[0]
+    if chosen = invalid
+        for each imp in imports
+            if chosen = invalid and type(imp) = "roAssociativeArray" and type(Badge_J(imp, "filters")) = "roArray" then chosen = imp
+        end for
+    end if
     out = []
-    if type(chosen) <> "roAssociativeArray" or type(chosen.filters) <> "roArray" then return out
-    for each f in chosen.filters
+    if type(chosen) <> "roAssociativeArray" then return out
+    for each f in Badge_J(chosen, "filters")
         if type(f) = "roAssociativeArray" and out.Count() < 80
-            pattern = Str_Of(f.pattern).Trim()
-            name = Str_Of(f.name).Trim()
-            if pattern <> "" and name <> "" and Bool_Of(f.isEnabled, true)
-                out.Push({ p: pattern, i: Str_Of(f.imageURL).Trim(), n: Left(name, 24), c: Badge_Color(f.tagColor), t: Badge_Color(f.textColor) })
+            pattern = Str_Of(Badge_J(f, "pattern")).Trim()
+            name = Str_Of(Badge_J(f, "name")).Trim()
+            if pattern <> "" and name <> "" and Bool_Of(Badge_J(f, "isEnabled"), true)
+                out.Push({ p: pattern, i: Str_Of(Badge_J(f, "imageURL")).Trim(), n: Left(name, 24), c: Badge_Color(Badge_J(f, "tagColor")), t: Badge_Color(Badge_J(f, "textColor")) })
             end if
         end if
     end for
     return out
+end function
+
+function Badge_J(aa as dynamic, key as string) as dynamic
+    if type(aa) <> "roAssociativeArray" then return invalid
+    v = aa[key]
+    if v <> invalid then return v
+    low = LCase(key)
+    for each k in aa
+        if LCase(k) = low then return aa[k]
+    end for
+    return invalid
 end function
 
 function Badge_Color(v as dynamic) as string

@@ -153,6 +153,7 @@ sub Disc_Load(reset as boolean)
 end sub
 
 sub onDiscoverResult(event as object)
+    m.lastAct = "onDiscoverResult"
     task = event.getRoSGNode()
     if m.discTask = invalid or not task.isSameNode(m.discTask) then return
     m.discTask = invalid
@@ -215,6 +216,7 @@ sub Disc_Append(fresh as object)
 end sub
 
 sub onDiscoverFocused()
+    m.lastAct = "onDiscoverFocused"
     Ambient_Poke()
     hideExpanded()
     focus = m.discoverRows.rowItemFocused
@@ -224,6 +226,7 @@ sub onDiscoverFocused()
 end sub
 
 sub onDiscoverBar()
+    m.lastAct = "onDiscoverBar"
     ev = m.discoverBar.event
     if ev = invalid then return
     if ev.type = "left"
@@ -366,6 +369,7 @@ sub Recent_Refresh()
 end sub
 
 sub onRecentEvent()
+    m.lastAct = "onRecentEvent"
     ev = m.recent.event
     if ev = invalid then return
     if ev.type = "left"

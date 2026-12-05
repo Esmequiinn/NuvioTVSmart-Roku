@@ -253,6 +253,7 @@ sub Conn_Run(mode as string, params as object, busyText as string)
 end sub
 
 sub onConnDone(event as object)
+    m.lastAct = "onConnDone"
     task = event.getRoSGNode()
     if m.connTask = invalid or not task.isSameNode(m.connTask) then return
     m.connTask = invalid

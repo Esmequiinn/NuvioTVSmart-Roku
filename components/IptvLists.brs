@@ -15,8 +15,47 @@ end function
 
 function Iptv_Visible(lst as object, pid as string) as boolean
     owner = Str_Of(lst.owner)
-    return owner = "" or owner = pid or Bool_Of(lst.shared, false)
+    return owner = "" or owner = pid or Iptv_SharedWith(lst, pid)
 end function
+
+function Iptv_SharedWith(lst as object, pid as string) as boolean
+    if not Bool_Of(lst.shared, false) then return false
+    if type(lst.shareto) <> "roArray" then return true
+    for each p in lst.shareto
+        if Str_Of(p) = pid then return true
+    end for
+    return false
+end function
+
+function Iptv_ShareNames(lst as object) as string
+    owner = Str_Of(lst.owner)
+    names = []
+    for each p in St_Profiles()
+        pid = Str_Of(p.id)
+        if pid <> owner and Iptv_SharedWith(lst, pid) then names.Push(Str_Of(p.name))
+    end for
+    return names.Join(", ")
+end function
+
+sub Iptv_ToggleShare(lst as object, pid as string)
+    owner = Str_Of(lst.owner)
+    out = []
+    found = false
+    for each p in St_Profiles()
+        id = Str_Of(p.id)
+        if id <> owner
+            on = Iptv_SharedWith(lst, id)
+            if id = pid
+                on = not on
+                found = true
+            end if
+            if on then out.Push(id)
+        end if
+    end for
+    if not found then return
+    lst.shareto = out
+    lst.shared = out.Count() > 0
+end sub
 
 function Iptv_Mine(lst as object) as boolean
     owner = Str_Of(lst.owner)

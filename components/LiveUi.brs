@@ -37,6 +37,7 @@ sub Live_ShowPage(visible as boolean)
 end sub
 
 sub onLiveEvent()
+    m.lastAct = "onLiveEvent"
     ev = m.livePage.event
     if ev = invalid then return
     action = Str_Of(ev.action)
@@ -184,7 +185,7 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
         else if choice = "screen"
             cur = Str_Of(data.screen)
             items = []
-            for each md in [{ id: "original", label: L("Original") }, { id: "zoom1", label: L("Zoom ligero") }, { id: "zoom", label: L("Zoom (llenar pantalla)") }]
+            for each md in [{ id: "original", label: L("Original") }, { id: "zoom1", label: L("Zoom ligero") }]
                 items.Push({ id: md.id, label: md.label, checked: md.id = cur })
             end for
             Sheet_Open({ title: L("Pantalla"), items: items }, "liveScreen", data)
@@ -334,8 +335,8 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
                     lst.epg = ""
                     out.Push(lst)
                 else if choice = "share"
-                    lst.shared = not Bool_Of(lst.shared, false)
                     out.Push(lst)
+                    Live_ShareSheet(lst, 0)
                 else if choice = "epg"
                     out.Push(lst)
                     Live_EpgSheet(lst)
@@ -346,17 +347,61 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
                 out.Push(lst)
             end if
         end for
-        if choice = "toggle" or choice = "remove" or choice = "share" or choice = "auto"
+        if choice = "toggle" or choice = "remove" or choice = "auto"
             Live_SaveLists(out)
             refreshSettings()
             focusCurrent()
-        else if choice <> "epg"
+        else if choice <> "epg" and choice <> "share"
             focusCurrent()
         end if
         return true
     end if
+    if handler = "liveShare"
+        id = Str_Of(data.id)
+        if choice = "close" or choice = ""
+            refreshSettings()
+            focusCurrent()
+            return true
+        end if
+        lists = Live_Lists()
+        target = invalid
+        for each lst in lists
+            if lst.id = id then target = lst
+        end for
+        if target = invalid
+            focusCurrent()
+            return true
+        end if
+        Iptv_ToggleShare(target, choice)
+        Live_SaveLists(lists)
+        idx = 0
+        i = 0
+        for each p in St_Profiles()
+            if Str_Of(p.id) <> Str_Of(target.owner)
+                if Str_Of(p.id) = choice then idx = i
+                i = i + 1
+            end if
+        end for
+        Live_ShareSheet(target, idx)
+        return true
+    end if
     return false
 end function
+
+sub Live_ShareSheet(lst as object, focus as integer)
+    owner = Str_Of(lst.owner)
+    items = []
+    for each p in St_Profiles()
+        pid = Str_Of(p.id)
+        if pid <> owner then items.Push({ id: pid, label: Str_Of(p.name), checked: Iptv_SharedWith(lst, pid) })
+    end for
+    if items.Count() = 0
+        showMessage(Str_Of(lst.name), L("No hay otros perfiles. Crea uno en Ajustes > Perfiles."))
+        return
+    end if
+    items.Push({ id: "close", label: L("Listo") })
+    Sheet_Open({ title: L("Compartir con perfiles"), subtitle: L("Elige qué perfiles pueden ver la lista {n}.").Replace("{n}", Str_Of(lst.name)), items: items, focus: focus }, "liveShare", { id: Str_Of(lst.id) })
+end sub
 
 function Live_Sections() as object
     sec = { id: "live", label: L("TV en vivo"), subtitle: L("Listas M3U y cuentas Xtream"), rows: [] }
@@ -371,8 +416,8 @@ function Live_Sections() as object
         desc = kind + "  ·  " + Str_Of(lst.url) + Str_Of(lst.server)
         if not Iptv_Mine(lst)
             desc = desc + chr(10) + L("Compartida por {p}").Replace("{p}", Iptv_OwnerName(lst))
-        else if Bool_Of(lst.shared, false)
-            desc = desc + chr(10) + L("Compartida con los otros perfiles")
+        else if Iptv_ShareNames(lst) <> ""
+            desc = desc + chr(10) + L("Compartida con {p}").Replace("{p}", Iptv_ShareNames(lst))
         end if
         if Str_Of(lst.epg) <> "" then desc = desc + chr(10) + L("Guía: {u}").Replace("{u}", Str_Of(lst.epg))
         sec.rows.Push(Set_Row("liveList:" + lst.id, Str_Of(lst.name), desc, status))
@@ -381,9 +426,10 @@ function Live_Sections() as object
     sec.rows.Push(Set_Row("liveAdd:m3u", L("Lista M3U"), L("Escribe la dirección de tu lista .m3u o .m3u8. Si trae guía, se usa sola."), ""))
     sec.rows.Push(Set_Row("liveAdd:xtream", L("Cuenta Xtream"), L("Servidor, usuario y contraseña de tu proveedor. La guía se carga sola."), ""))
     sec.rows.Push(Set_Header(L("Guía (EPG)")))
-    epgs = ParseJson(ReadAsciiFile("cachefs:/iptv_epgs_" + Iptv_Pid() + ".json"))
+    if m.liveStats = invalid or m.liveStats.pid <> Iptv_Pid() then m.liveStats = { pid: Iptv_Pid(), epgs: ParseJson(ReadAsciiFile("cachefs:/iptv_epgs_" + Iptv_Pid() + ".json")), stat: ParseJson(ReadAsciiFile("cachefs:/iptv_epgstat_" + Iptv_Pid() + ".json")) }
+    epgs = m.liveStats.epgs
     if type(epgs) <> "roAssociativeArray" then epgs = {}
-    stat = ParseJson(ReadAsciiFile("cachefs:/iptv_epgstat_" + Iptv_Pid() + ".json"))
+    stat = m.liveStats.stat
     stats = {}
     if type(stat) = "roAssociativeArray" and type(stat.stats) = "roAssociativeArray" then stats = stat.stats
     for each lst in lists
@@ -392,7 +438,10 @@ function Live_Sections() as object
         slots = Live_EpgList(Str_Of(lst.epg))
         lines = []
         status = ""
-        if urls.Count() = 0
+        if urls.Count() = 0 and type(info) = "roAssociativeArray" and Bool_Of(info.short, false)
+            lines.Push(L("Lista grande: la guía se carga canal por canal mientras navegas."))
+            status = L("Por canal")
+        else if urls.Count() = 0
             if type(info) = "roAssociativeArray" then lines.Push(L("Esta lista no trae guía. Puedes poner la dirección de una guía XMLTV.")) else lines.Push(L("Se ve cuando se carguen los canales."))
             status = L("Sin guía")
         else
@@ -533,8 +582,7 @@ function Live_Row(row as string) as boolean
                 if Iptv_Mine(lst)
                     toggle = L("Desactivar")
                     if lst.on = false then toggle = L("Activar")
-                    share = L("Compartir con los otros perfiles")
-                    if Bool_Of(lst.shared, false) then share = L("Dejar de compartir con los otros perfiles")
+                    share = L("Compartir con perfiles")
                     items = [{ id: "toggle", label: toggle }, { id: "share", label: share }, { id: "epg", label: L("Cambiar guía (XMLTV)") }, { id: "remove", label: L("Quitar lista"), danger: true }, { id: "close", label: L("Cerrar") }]
                     Sheet_Open({ title: Str_Of(lst.name), items: items }, "liveList", { id: id })
                 else
@@ -674,7 +722,7 @@ end function
 
 function Live_HomeRows() as object
     out = []
-    if m.livePage = invalid then return out
+    if m.livePage = invalid or App_Lite() then return out
     data = m.livePage.callFunc("Live_HomeData", invalid)
     if type(data) <> "roAssociativeArray" then return out
     if type(data.favs) = "roArray" and data.favs.Count() > 0 then out.Push(Live_HomeRowOf(L("Canales favoritos"), data.favs))
@@ -711,13 +759,14 @@ function Live_HomeRowOf(title as string, list as object) as object
     return row
 end function
 
-sub Live_HomeInsert(content as object)
+sub Live_HomeInsert(content as object, rows = invalid as dynamic)
     if m.livePage = invalid or content = invalid then return
     for i = content.getChildCount() - 1 to 0 step -1
         rw = content.getChild(i)
         if rw.hasField("key") and Str_Of(rw.key) = "live" then content.removeChildIndex(i)
     end for
-    rows = Live_HomeRows()
+    if rows = invalid then rows = Live_HomeRows()
+    m.liveHomeSig = Live_HomeSig(rows)
     if rows.Count() = 0 then return
     at = 0
     for i = 0 to content.getChildCount() - 1
@@ -730,6 +779,18 @@ sub Live_HomeInsert(content as object)
     end for
 end sub
 
+function Live_HomeSig(rows as object) as string
+    parts = []
+    for each row in rows
+        parts.Push(Str_Of(row.title))
+        for i = 0 to row.getChildCount() - 1
+            it = row.getChild(i)
+            parts.Push(Str_Of(it.channelKey) + "|" + Str_Of(it.heroDescription) + "|" + Str_Of(it.HDPosterUrl))
+        end for
+    end for
+    return parts.Join(Chr(10))
+end function
+
 function Live_HomeOnly() as boolean
     if m.livePage = invalid then return false
     rows = Live_HomeRows()
@@ -740,6 +801,13 @@ function Live_HomeOnly() as boolean
 end function
 
 sub Live_HomeRefresh()
+    pt = CreateObject("roTimespan")
+    m.lastAct = "Live_HomeRefresh"
+    Live_HomeRefresh_Run()
+    Perf_Log("Live_HomeRefresh", pt)
+end sub
+
+sub Live_HomeRefresh_Run()
     if m.livePage = invalid or m.homeRows = invalid then return
     content = m.homeRows.content
     if content = invalid or content.getChildCount() = 0
@@ -752,8 +820,10 @@ sub Live_HomeRefresh()
         rw = content.getChild(i)
         if rw.hasField("key") and Str_Of(rw.key) = "live" then had = true
     end for
-    if Live_HomeRows().Count() = 0 and not had then return
-    Live_HomeInsert(content)
+    rows = Live_HomeRows()
+    if rows.Count() = 0 and not had then return
+    if had and Live_HomeSig(rows) = Str_Of(m.liveHomeSig) then return
+    Live_HomeInsert(content, rows)
     applyRowSizes(m.homeRows)
     if type(focus) = "roArray" and focus.Count() >= 2 and m.homeRows.isInFocusChain() then m.homeRows.jumpToRowItem = focus
 end sub
@@ -831,6 +901,7 @@ function Live_ClockAt(t as integer) as string
 end function
 
 sub Live_CheckReminders()
+    m.lastAct = "Live_CheckReminders"
     list = Iptv_Reminders()
     if list.Count() = 0 then return
     now = CreateObject("roDateTime").AsSeconds()

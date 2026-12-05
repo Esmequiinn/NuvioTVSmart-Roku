@@ -100,7 +100,7 @@ sub init()
 
     m.global.addFields({ accent: "0x7C4DFFFF" })
     m.global.addField("focusCard", "node", true)
-    m.global.addFields({ expandShift: 0.0, expandIndex: -1, syncDirty: 0, corners: "auto" })
+    m.global.addFields({ expandShift: 0.0, expandIndex: -1, syncDirty: 0, corners: "auto", uiAct: "", iptvGen: 0 })
     Mask_Global()
     m.global.observeField("syncDirty", "onSyncDirty")
     m.global.addField("activity", "boolean", true)
@@ -164,6 +164,7 @@ sub init()
 
     m.keyboard = CreateObject("roSGNode", "MiniKeyboard")
     if m.keyboard = invalid then m.keyboard = CreateObject("roSGNode", "Keyboard")
+    if m.keyboard.hasField("textEditBox") and m.keyboard.textEditBox <> invalid then m.keyboard.textEditBox.maxTextLength = 100
     m.top.findNode("keyboardHolder").appendChild(m.keyboard)
     m.keyboard.observeField("text", "onSearchText")
     Disc_Setup()
@@ -200,15 +201,35 @@ sub init()
     end if
     startQuietSync()
     Update_Start()
+    m.uiClock = CreateObject("roTimespan")
+    m.uiWatch = m.top.createChild("Timer")
+    m.uiWatch.duration = 0.5
+    m.uiWatch.repeat = true
+    m.uiWatch.observeField("fire", "onUiWatch")
+    m.uiWatch.control = "start"
+    Log_Start()
+end sub
+
+sub Log_Start()
+    dev = CreateObject("roDeviceInfo")
+    os = dev.GetOSVersion()
+    osText = ""
+    if type(os) = "roAssociativeArray" then osText = Str_Of(os.major) + "." + Str_Of(os.minor) + "." + Str_Of(os.revision)
+    mem = Dbg_Mem()
+    lite = ""
+    if App_Lite() then lite = " lite"
+    Dbg_Log("start " + App_Version() + " " + App_Edition() + lite + "  " + Str_Of(dev.GetModelDisplayName()) + " (" + Str_Of(dev.GetModel()) + ")  os=" + osText + "  gfx=" + Str_Of(dev.GetGraphicsPlatform()) + "  light=" + Perf_Light().ToStr() + " mode=" + Perf_Mode() + mem)
 end sub
 
 sub onSyncDirty()
+    m.lastAct = "onSyncDirty"
     if St_Integrations().nuvioAccess = "" then return
     m.pushTimer.control = "stop"
     m.pushTimer.control = "start"
 end sub
 
 sub onPushTimer()
+    m.lastAct = "onPushTimer"
     if m.accountTask <> invalid or m.pushTask <> invalid
         m.pushTimer.control = "start"
         return
@@ -220,6 +241,7 @@ sub onPushTimer()
 end sub
 
 sub onPushDone()
+    m.lastAct = "onPushDone"
     m.pushTask = invalid
 end sub
 
@@ -233,6 +255,7 @@ sub startServer()
 end sub
 
 sub onServerState()
+    m.lastAct = "onServerState"
     if m.server = invalid then return
     st = m.server.state
     if st = "stop" or st = "done"
@@ -309,6 +332,7 @@ sub Profile_Startup()
 end sub
 
 sub onProfileChosen()
+    m.lastAct = "onProfileChosen"
     pid = m.profiles.selected
     if pid = "__add"
         showKeyboard("pickerProfile", L("Nombre del perfil"), "", {})
@@ -339,11 +363,13 @@ sub Pin_Close()
 end sub
 
 sub onPinCancel()
+    m.lastAct = "onPinCancel"
     if Live_PinCancel() then return
     Pin_Close()
 end sub
 
 sub onPinEntered()
+    m.lastAct = "onPinEntered"
     if Live_PinEntered() then return
     if m.pinProfile = invalid or m.pinPad.pin = "" then return
     m.pinPad.working = true
@@ -355,6 +381,7 @@ sub onPinEntered()
 end sub
 
 sub onPinVerified(event as object)
+    m.lastAct = "onPinVerified"
     task = event.getRoSGNode()
     if m.pinTask = invalid or not task.isSameNode(m.pinTask) then return
     m.pinTask = invalid
@@ -434,11 +461,19 @@ sub loadHome()
 end sub
 
 sub onSkeletonVisible()
+    m.lastAct = "onSkeletonVisible"
     anim = m.top.findNode("skeletonPulse")
     if m.skeleton.visible then anim.control = "start" else anim.control = "stop"
 end sub
 
 sub Home_TakeTask(task as object)
+    pt = CreateObject("roTimespan")
+    m.lastAct = "Home_TakeTask"
+    Home_TakeTask_Run(task)
+    Perf_Log("Home_TakeTask", pt)
+end sub
+
+sub Home_TakeTask_Run(task as object)
     manifests = task.manifests
     catalogs = task.catalogs
     if manifests = invalid or manifests.Count() = 0
@@ -459,17 +494,30 @@ sub Home_TakeTask(task as object)
 end sub
 
 sub onCatalogsEarly(event as object)
+    m.lastAct = "onCatalogsEarly"
     task = event.getRoSGNode()
     if m.catalogTask = invalid or not task.isSameNode(m.catalogTask) then return
     Home_TakeTask(task)
-    content = task.early
+    data = task.early
+    if type(data) <> "roAssociativeArray" or type(data.rows) <> "roArray" then return
+    content = Home_Build(data.rows, St_Prefs(), Bool_Of(data.cols, false))
     if content = invalid or content.getChildCount() = 0 then return
     Home_Show(content)
 end sub
 
 sub onCatalogsLoaded(event as object)
+    m.lastAct = "onCatalogsLoaded"
+    pt = CreateObject("roTimespan")
+    m.lastAct = "onCatalogsLoaded"
+    onCatalogsLoaded_Run(event)
+    Perf_Log("onCatalogsLoaded", pt)
+end sub
+
+sub onCatalogsLoaded_Run(event as object)
     task = event.getRoSGNode()
     if m.catalogTask = invalid or not task.isSameNode(m.catalogTask) then return
+    task.unobserveField("content")
+    task.unobserveField("early")
     Home_TakeTask(task)
     if task.manifests = invalid or task.manifests.Count() = 0
         m.manifests = []
@@ -524,31 +572,54 @@ sub Poster_Localize(root as object)
     end for
 end sub
 
-sub Poster_Check()
-    if m.posterMap = invalid then return
-    fs = CreateObject("roFileSystem")
-    for each k in m.posterMap.Keys()
-        if not fs.Exists(m.posterMap[k]) then m.posterMap.Delete(k)
-    end for
-end sub
-
-sub Poster_Cache(root as object)
+sub Poster_Cache(root as object, center = 0 as integer)
     if root = invalid then return
+    light = Perf_Light()
+    perRow = 12
+    before = 1
+    after = 4
+    if light
+        perRow = 8
+        before = 0
+        after = 2
+    end if
+    first = center - before
+    if first < 0 then first = 0
+    last = center + after
+    if last > root.getChildCount() - 1 then last = root.getChildCount() - 1
     urls = []
-    for i = 0 to root.getChildCount() - 1
-        row = root.getChild(i)
-        for j = 0 to row.getChildCount() - 1
-            if j >= 12 then exit for
-            u = row.getChild(j).HDPosterUrl
-            if Left(u, 4) = "http" then urls.Push(u)
-        end for
+    for i = center to last
+        Poster_Urls(root.getChild(i), perRow, urls)
     end for
+    for i = first to center - 1
+        Poster_Urls(root.getChild(i), perRow, urls)
+    end for
+    m.posterCenter = center
     if urls.Count() = 0 then return
     Poster_Stop()
     m.posterTask = CreateObject("roSGNode", "PosterCacheTask")
     m.posterTask.urls = urls
+    m.posterTask.slots = Perf_Slots(3)
     m.posterTask.observeField("result", "onPosterCache")
     m.posterTask.control = "RUN"
+end sub
+
+sub Poster_Urls(row as dynamic, perRow as integer, urls as object)
+    if row = invalid then return
+    for j = 0 to row.getChildCount() - 1
+        if j >= perRow then exit for
+        u = row.getChild(j).HDPosterUrl
+        if Left(u, 4) = "http" then urls.Push(u)
+    end for
+end sub
+
+sub Poster_Follow(rows as object)
+    if m.homeRows = invalid or not rows.isSameNode(m.homeRows) or rows.content = invalid then return
+    focus = rows.rowItemFocused
+    if type(focus) <> "roArray" or focus.Count() < 1 then return
+    center = ToInt(m.posterCenter, 0)
+    if Abs(focus[0] - center) < 3 then return
+    Poster_Cache(rows.content, focus[0])
 end sub
 
 sub Poster_Stop()
@@ -559,6 +630,7 @@ sub Poster_Stop()
 end sub
 
 sub onPosterCache(event as object)
+    m.lastAct = "onPosterCache"
     task = event.getRoSGNode()
     if m.posterTask = invalid or not task.isSameNode(m.posterTask) then return
     m.posterTask = invalid
@@ -568,6 +640,20 @@ sub onPosterCache(event as object)
     for each k in found
         m.posterMap[k] = found[k]
     end for
+end sub
+
+sub onUiWatch()
+    now = m.uiClock.TotalMilliseconds()
+    gap = now - ToInt(m.uiLast, now)
+    m.uiLast = now
+    if gap > 2000
+        Dbg_Log("stall " + gap.ToStr() + "ms after " + Str_Of(m.lastAct) + " | " + Str_Of(m.global.uiAct))
+        m.uiStalls = ToInt(m.uiStalls, 0) + 1
+        if m.uiStalls = 3 and Perf_Mode() = "auto" and not Perf_Light()
+            Perf_Learn()
+            Dbg_Log("perf light on")
+        end if
+    end if
 end sub
 
 sub Home_KeepCw(content as object)
@@ -603,6 +689,13 @@ sub Home_KeepCw(content as object)
 end sub
 
 sub Home_Show(content as object)
+    pt = CreateObject("roTimespan")
+    m.lastAct = "Home_Show"
+    Home_Show_Run(content)
+    Perf_Log("Home_Show", pt)
+end sub
+
+sub Home_Show_Run(content as object)
     Poster_Localize(content)
     content = Home_Decorate(content)
     Home_KeepCw(content)
@@ -762,6 +855,7 @@ sub focusNav()
 end sub
 
 sub onNavLeave()
+    m.lastAct = "onNavLeave"
     if m.settingsOpen
         m.settings.setFocus(true)
         return
@@ -771,10 +865,12 @@ sub onNavLeave()
 end sub
 
 sub onSettingsLeave()
+    m.lastAct = "onSettingsLeave"
     m.nav.setFocus(true)
 end sub
 
 sub onNavChosen()
+    m.lastAct = "onNavChosen"
     choice = m.nav.chosen
     if m.settingsOpen and choice <> "settings"
         m.settingsOpen = false
@@ -800,6 +896,7 @@ function getRowItem(rows as object, cell as dynamic) as dynamic
 end function
 
 sub onRowsMove(event as object)
+    m.lastAct = "onRowsMove"
     if m.gifArt = invalid then return
     if not m.gifLayer.visible and m.gifUrl = "" then return
     rows = event.getRoSGNode()
@@ -809,6 +906,7 @@ sub onRowsMove(event as object)
 end sub
 
 sub onRowFocused(event as object)
+    m.lastAct = "onRowFocused"
     Ambient_Poke()
     Gif_Hide()
     if m.global.gifCard <> invalid then m.gifTimer.control = "start"
@@ -830,10 +928,14 @@ sub onRowFocused(event as object)
 end sub
 
 sub onHeroDelay()
+    m.lastAct = "onHeroDelay"
     rows = m.heroRows
     if rows = invalid then return
     showHeroFor(getRowItem(rows, rows.rowItemFocused))
-    if m.area = "page" then Hero_Prefetch(rows)
+    if m.area = "page"
+        Hero_Prefetch(rows)
+        Poster_Follow(rows)
+    end if
 end sub
 
 sub Hero_Prefetch(rows as object)
@@ -886,6 +988,7 @@ sub Prefetch_Next()
 end sub
 
 sub onPrefetchMeta(event as object)
+    m.lastAct = "onPrefetchMeta"
     task = event.getRoSGNode()
     meta = task.meta
     if meta <> invalid
@@ -896,6 +999,7 @@ sub onPrefetchMeta(event as object)
 end sub
 
 sub onRowSelected(event as object)
+    m.lastAct = "onRowSelected"
     if m.busy then return
     rows = event.getRoSGNode()
     if rows.isSameNode(m.searchRows) and Str_Of(m.lastQuery) <> "" then St_AddSearch(m.lastQuery)
@@ -939,6 +1043,7 @@ sub Cw_Select(item as object)
 end sub
 
 sub onTrackPush()
+    m.lastAct = "onTrackPush"
     if m.trackPushTimer = invalid
         m.trackPushTimer = CreateObject("roSGNode", "Timer")
         m.trackPushTimer.repeat = false
@@ -950,6 +1055,7 @@ sub onTrackPush()
 end sub
 
 sub onTrackPushRun()
+    m.lastAct = "onTrackPushRun"
     task = CreateObject("roSGNode", "AccountTask")
     task.mode = "watchPush"
     task.control = "RUN"
@@ -983,8 +1089,10 @@ sub Folder_Load(title as string, folder as object)
 end sub
 
 sub onFolderLoaded(event as object)
+    m.lastAct = "onFolderLoaded"
     task = event.getRoSGNode()
     if m.folderTask = invalid or not task.isSameNode(m.folderTask) then return
+    task.unobserveField("content")
     m.folderTask = invalid
     hideBusy()
     grid = Bool_Of(m.folderGrid, false)
@@ -1130,6 +1238,7 @@ function Meta_Line(kind as string, meta as object) as string
 end function
 
 sub onHeroTimer()
+    m.lastAct = "onHeroTimer"
     item = m.heroItem
     if item = invalid or item.itemType = "folder" then return
     if m.metaCache[item.metaId] <> invalid then return
@@ -1147,6 +1256,7 @@ sub onHeroTimer()
 end sub
 
 sub onHeroMeta(event as object)
+    m.lastAct = "onHeroMeta"
     task = event.getRoSGNode()
     meta = task.meta
     if meta = invalid
@@ -1203,6 +1313,7 @@ sub cancelBusy()
 end sub
 
 sub onExternalInput()
+    m.lastAct = "onExternalInput"
     info = m.top.externalInput
     if info = invalid then return
     if not St_AddAddon(info.addon_url) then return
@@ -1219,6 +1330,7 @@ sub reloadWhenIdle()
 end sub
 
 sub onServerChanged()
+    m.lastAct = "onServerChanged"
     what = m.server.changed
     if what = "search"
         if m.player.visible then return
@@ -1241,7 +1353,7 @@ sub onServerChanged()
         end if
         Toast_Show(L("Sesión iniciada. Sincronizando con Nuvio..."))
         m.syncToast = true
-        startQuietSync()
+        startQuietSync(true)
         return
     end if
     if what = "iptv"
@@ -1274,6 +1386,7 @@ sub showKeyboard(kind as string, title as string, text as string, data as object
 end sub
 
 sub onKeyboardButton()
+    m.lastAct = "onKeyboardButton"
     dlg = m.top.dialog
     if dlg = invalid then return
     choice = dlg.buttonSelected
@@ -1295,6 +1408,7 @@ sub onMessageButton()
 end sub
 
 sub onDialogClosed(event as object)
+    m.lastAct = "onDialogClosed"
     closed = event.getRoSGNode()
     current = m.top.dialog
     if current <> invalid and not current.isSameNode(closed) then return
@@ -1311,6 +1425,7 @@ sub startImport(source as string)
 end sub
 
 sub onImportDone(event as object)
+    m.lastAct = "onImportDone"
     task = event.getRoSGNode()
     if m.importTask = invalid or not task.isSameNode(m.importTask) then return
     m.importTask = invalid
@@ -1328,6 +1443,7 @@ sub onImportDone(event as object)
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
+    if press then m.lastAct = "key " + key + " " + Str_Of(m.page) + "/" + Str_Of(m.area)
     Ambient_Poke()
     if m.ambient.active
         if press then Ambient_Close()
@@ -1396,6 +1512,7 @@ function activeRows() as dynamic
 end function
 
 sub onFocusCard()
+    m.lastAct = "onFocusCard"
     if Bool_Of(m.immersiveOn, false) then return
     hideExpanded()
     if m.ui = invalid or m.page = "library" or m.page = "search" or m.page = "discover" then return
@@ -1421,6 +1538,7 @@ sub hideExpanded()
 end sub
 
 sub onExpandTimer()
+    m.lastAct = "onExpandTimer"
     card = m.global.focusCard
     if card = invalid or m.busy or m.area <> "page" or overlayOpen() then return
     if not card.itemHasFocus then return
@@ -1535,6 +1653,7 @@ sub startCardTrailer(item as object, meta as dynamic)
 end sub
 
 sub onCardTrailer(event as object)
+    m.lastAct = "onCardTrailer"
     task = event.getRoSGNode()
     if m.cardTask = invalid or not task.isSameNode(m.cardTask) then return
     m.cardTask = invalid
@@ -1578,6 +1697,7 @@ sub Logo_Start(item as object)
 end sub
 
 sub onLogoFound(event as object)
+    m.lastAct = "onLogoFound"
     task = event.getRoSGNode()
     id = task.metaId
     logo = task.logo
@@ -1600,6 +1720,7 @@ sub Update_Start()
 end sub
 
 sub onUpdateResult()
+    m.lastAct = "onUpdateResult"
     r = m.updateTask.result
     m.updateTask = invalid
     if type(r) <> "roAssociativeArray" or Str_Of(r.version) = "" then return
@@ -1613,6 +1734,7 @@ sub onUpdateResult()
 end sub
 
 sub onUpdateTimer()
+    m.lastAct = "onUpdateTimer"
     if m.updateInfo = invalid or m.updatePrompt.visible then return
     if overlayOpen() or m.top.dialog <> invalid or m.page <> "home" then return
     m.updateTimer.control = "stop"
@@ -1622,6 +1744,7 @@ sub onUpdateTimer()
 end sub
 
 sub onUpdateEvent()
+    m.lastAct = "onUpdateEvent"
     if m.updateInfo <> invalid then St_Set("updateSeen", Str_Of(m.updateInfo.tag))
     m.updateInfo = invalid
     m.updatePrompt.visible = false
@@ -1629,6 +1752,7 @@ sub onUpdateEvent()
 end sub
 
 sub onHeroImmersive()
+    m.lastAct = "onHeroImmersive"
     if not m.hero.immersive
         Rows_Restore()
         return
@@ -1670,6 +1794,7 @@ sub Progress_Soon()
 end sub
 
 sub onProgressTimer()
+    m.lastAct = "onProgressTimer"
     if m.progressTask <> invalid then return
     if m.accountTask <> invalid or m.pushTask <> invalid or m.player.visible or m.busy
         m.progressSoon.control = "stop"
@@ -1685,6 +1810,7 @@ sub onProgressTimer()
 end sub
 
 sub onProgressRefreshed(event as object)
+    m.lastAct = "onProgressRefreshed"
     task = event.getRoSGNode()
     if m.progressTask = invalid or not task.isSameNode(m.progressTask) then return
     m.progressTask = invalid
@@ -1711,6 +1837,7 @@ sub onProgressRefreshed(event as object)
 end sub
 
 sub Ambient_Poke()
+    m.lastAct = "Ambient_Poke"
     if m.ambientClock <> invalid then m.ambientClock.Mark()
 end sub
 
@@ -1723,6 +1850,7 @@ function Ambient_Allowed() as boolean
 end function
 
 sub onAmbientTimer()
+    m.lastAct = "onAmbientTimer"
     if m.ambient.active then return
     if not Ambient_Allowed()
         Ambient_Poke()
@@ -1747,6 +1875,7 @@ sub onAmbientTimer()
 end sub
 
 sub Ambient_Close()
+    m.lastAct = "Ambient_Close"
     if not m.ambient.active then return
     m.ambient.active = false
     Ambient_Poke()
@@ -1838,6 +1967,7 @@ function Gif_Bind() as boolean
 end function
 
 sub onGifCard()
+    m.lastAct = "onGifCard"
     Gif_Bind()
     Gif_Hide()
     if m.gifArt = invalid or m.global.gifCard = invalid or m.global.gifUrl = "" then return
@@ -1862,6 +1992,7 @@ sub Gif_Hide()
 end sub
 
 sub Gif_Show()
+    m.lastAct = "Gif_Show"
     Gif_Bind()
     card = m.global.gifCard
     url = m.global.gifUrl
@@ -1931,6 +2062,7 @@ sub Gif_Load()
 end sub
 
 sub onGifFrame(event as object)
+    m.lastAct = "onGifFrame"
     p = event.getRoSGNode()
     if m.gifUrl = "" then return
     i = p.frame
@@ -1971,6 +2103,7 @@ function Gif_Ready() as integer
 end function
 
 sub onGifTick()
+    m.lastAct = "onGifTick"
     if m.gifUrl = "" then return
     count = Gif_Ready()
     if count < 1 then return
@@ -1983,6 +2116,7 @@ sub onGifTick()
 end sub
 
 sub onGifWait()
+    m.lastAct = "onGifWait"
     if m.gifArt = invalid or m.gifUrl = "" then return
     if m.gifPlayed then return
     if Gif_Ready() > 0

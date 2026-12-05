@@ -49,7 +49,8 @@ end function
 function Str_Any(v as dynamic) as string
     if v = invalid then return ""
     if IsStr(v) then return v
-    if GetInterface(v, "ifInt") <> invalid or GetInterface(v, "ifLongInt") <> invalid then return Str(v).Trim()
+    if GetInterface(v, "ifLongInt") <> invalid then return Num_Whole(v)
+    if GetInterface(v, "ifInt") <> invalid then return Str(v).Trim()
     if GetInterface(v, "ifFloat") <> invalid or GetInterface(v, "ifDouble") <> invalid
         d# = v
         if d# = Fix(d#) then return Num_Whole(d#)
@@ -173,6 +174,7 @@ function Stream_Format(url as string) as string
     path = u
     if q > 0 then path = Left(u, q - 1)
     if Instr(1, path, ".m3u8") > 0 or Instr(1, u, "m3u8") > 0 then return "hls"
+    if Instr(1, u, "hls=true") > 0 or Instr(1, u, "hls=1") > 0 or Instr(1, u, "format=hls") > 0 then return "hls"
     if Instr(1, path, ".mpd") > 0 then return "dash"
     if Instr(1, path, ".mkv") > 0 or Instr(1, u, ".mkv") > 0 then return "mkv"
     if Instr(1, path, ".mp4") > 0 or Instr(1, path, ".m4v") > 0 or Instr(1, path, ".mov") > 0 or Instr(1, u, ".mp4") > 0 then return "mp4"
@@ -229,6 +231,29 @@ function App_Edition() as string
     edition = LCase(Str_Of(info.GetValue("edition")).Trim())
     if edition = "" and Instr(1, UCase(Str_Of(info.GetTitle())), "IPTV") > 0 then edition = "iptv"
     return edition
+end function
+
+sub Task_Yield(i as integer, every as integer)
+    if i > 0 and i mod every = 0 and App_Lite() then sleep(30)
+end sub
+
+function App_Lite() as boolean
+    if m.appLite <> invalid then return m.appLite
+    m.appLite = Str_Of(CreateObject("roAppInfo").GetValue("lite")).Trim() = "1"
+    return m.appLite
+end function
+
+function Mem_FreeMb() as integer
+    try
+        mon = CreateObject("roAppMemoryMonitor")
+        if mon <> invalid
+            avail = mon.GetChannelAvailableMemory()
+            if avail <> invalid and avail > 0 then return Int(avail / 1024)
+        end if
+    catch e
+        return 300
+    end try
+    return 300
 end function
 
 function App_Version() as string
@@ -960,7 +985,10 @@ end function
 
 sub Dbg_Log(text as string)
     try
-        path = "tmp:/nuvio_debug.log"
+        path = "cachefs:/nuvio_debug.log"
+        d = CreateObject("roDateTime")
+        d.ToLocalTime()
+        line = Right("0" + d.GetHours().ToStr(), 2) + ":" + Right("0" + d.GetMinutes().ToStr(), 2) + ":" + Right("0" + d.GetSeconds().ToStr(), 2) + " " + text + Chr(10)
         fs = CreateObject("roFileSystem")
         if fs <> invalid
             st = fs.Stat(path)
@@ -968,22 +996,27 @@ sub Dbg_Log(text as string)
                 old = ReadAsciiFile(path)
                 WriteAsciiFile(path, Right(old, 131072))
             end if
-            d = CreateObject("roDateTime")
-            d.ToLocalTime()
-            line = Right("0" + d.GetHours().ToStr(), 2) + ":" + Right("0" + d.GetMinutes().ToStr(), 2) + ":" + Right("0" + d.GetSeconds().ToStr(), 2) + " " + text + Chr(10)
             ba = CreateObject("roByteArray")
             ba.FromAsciiString(line)
             if fs.Exists(path) then ba.AppendFile(path) else ba.WriteFile(path)
+        else
+            old = ReadAsciiFile(path)
+            if Len(old) > 262144 then old = Right(old, 131072)
+            WriteAsciiFile(path, old + line)
         end if
     catch e
         print "DBG LOG FAIL "; e.message
     end try
 end sub
 
+sub Perf_Log(name as string, t as object)
+    ms = t.TotalMilliseconds()
+    if ms >= 500 then Dbg_Log("slow " + name + " " + ms.ToStr() + "ms")
+end sub
+
 function Screen_Rect(mode as string, trim as boolean) as object
     f = 1.0
     if mode = "zoom1" then f = 1.15
-    if mode = "zoom" then f = 4.0 / 3.0
     w = Int(1920 * f + 0.5)
     h = Int(1080 * f + 0.5)
     r = { x: -Int((w - 1920) / 2), y: -Int((h - 1080) / 2), w: w, h: h }
@@ -1009,3 +1042,61 @@ sub Screen_Save(key as string, mode as string)
     sec.Write(key, mode)
     sec.Flush()
 end sub
+
+function Perf_Mode() as string
+    v = CreateObject("roRegistrySection", "nuviotv_perf").Read("mode")
+    if v <> "light" and v <> "normal" then v = "auto"
+    return v
+end function
+
+function Perf_Light() as boolean
+    if m.perfLight <> invalid then return m.perfLight
+    if App_Lite()
+        m.perfLight = true
+        return true
+    end if
+    mode = Perf_Mode()
+    light = mode = "light"
+    if mode = "auto"
+        light = CreateObject("roRegistrySection", "nuviotv_perf").Read("auto") = "1"
+        if not light then light = LCase(Str_Of(CreateObject("roDeviceInfo").GetGraphicsPlatform())) = "directfb"
+    end if
+    m.perfLight = light
+    return light
+end function
+
+sub Perf_SetMode(mode as string)
+    sec = CreateObject("roRegistrySection", "nuviotv_perf")
+    sec.Write("mode", mode)
+    if mode <> "auto" then sec.Delete("auto")
+    sec.Flush()
+    m.perfLight = invalid
+end sub
+
+sub Perf_Learn()
+    sec = CreateObject("roRegistrySection", "nuviotv_perf")
+    if sec.Read("auto") = "1" then return
+    sec.Write("auto", "1")
+    sec.Flush()
+    m.perfLight = invalid
+end sub
+
+function Perf_Slots(n as integer) as integer
+    if not Perf_Light() then return n
+    k = Int(n / 2)
+    if k < 2 then k = 2
+    return k
+end function
+
+function Dbg_Mem() as string
+    try
+        mon = CreateObject("roAppMemoryMonitor")
+        if mon <> invalid
+            avail = mon.GetChannelAvailableMemory()
+            if avail <> invalid then return " mem=" + Str_Any(avail) + "KB"
+        end if
+    catch e
+        return ""
+    end try
+    return ""
+end function

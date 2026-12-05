@@ -361,10 +361,16 @@ function Nuvio_Sync() as object
             p.pin = old.DoesExist(p.id)
         end for
     end if
+    St_IntegMigrate()
+    prevActive = Str_Of(St_ActiveProfile().id)
     St_Set("profiles", profiles)
     s = St_Settings()
     s.shared = false
-    if St_ProfileIndex(profiles, s.active) < 0 then s.active = profiles[0].id
+    if St_ProfileIndex(profiles, s.active) < 0
+        s.active = profiles[0].id
+        carry = St_Get("integ_" + prevActive, invalid)
+        if prevActive <> "" and type(carry) = "roAssociativeArray" and type(St_Get("integ_" + s.active, invalid)) <> "roAssociativeArray" then St_Set("integ_" + s.active, carry)
+    end if
     St_SaveSettings(s)
     owner = Nuvio_Owner()
     counts = { addons: 0, library: 0, progress: 0 }
@@ -806,35 +812,32 @@ sub Nuvio_PullSettings(pid as string, index as integer, primary as boolean)
         if IsStr(blob) then blob = ParseJson(blob)
         if type(blob) = "roAssociativeArray" and type(blob.features) = "roAssociativeArray" then f = Nuvio_Decode(blob.features)
     end if
-    integ = St_Integrations()
+    integ = St_IntegrationsFor(pid)
     before = FormatJson(integ)
-    found = invalid
-    if primary
-        found = Nuvio_MdbCredential(index)
-        integ["mdbDiag"] = Str_Of(m.credDiag)
-        if m.credTmdb <> invalid
-            if m.credTmdb <> ""
-                integ["tmdbKey"] = m.credTmdb
-                integ["tmdbEnabled"] = true
-                integ["tmdbFrom"] = "account"
-            else if Str_Of(integ.tmdbFrom) = "account"
-                integ["tmdbKey"] = ""
-                integ["tmdbFrom"] = ""
+    found = Nuvio_MdbCredential(index)
+    integ["mdbDiag"] = Str_Of(m.credDiag)
+    if m.credTmdb <> invalid
+        if m.credTmdb <> ""
+            integ["tmdbKey"] = m.credTmdb
+            integ["tmdbEnabled"] = true
+            integ["tmdbFrom"] = "account"
+        else if Str_Of(integ.tmdbFrom) = "account"
+            integ["tmdbKey"] = ""
+            integ["tmdbFrom"] = ""
+        end if
+    end if
+    if m.credDebrid <> invalid
+        for each pair in [["torbox", "torboxKey", "torboxFrom"], ["premiumize", "premiumizeKey", "premiumizeFrom"], ["realdebrid", "realdebridKey", "realdebridFrom"]]
+            v = Str_Of(m.credDebrid[pair[0]])
+            if v <> ""
+                if Str_Of(integ[pair[1]]) = "" then integ["debridOn"] = true
+                integ[pair[1]] = v
+                integ[pair[2]] = "account"
+            else if Str_Of(integ[pair[2]]) = "account"
+                integ[pair[1]] = ""
+                integ[pair[2]] = ""
             end if
-        end if
-        if m.credDebrid <> invalid
-            for each pair in [["torbox", "torboxKey", "torboxFrom"], ["premiumize", "premiumizeKey", "premiumizeFrom"], ["realdebrid", "realdebridKey", "realdebridFrom"]]
-                v = Str_Of(m.credDebrid[pair[0]])
-                if v <> ""
-                    if Str_Of(integ[pair[1]]) = "" then integ["debridOn"] = true
-                    integ[pair[1]] = v
-                    integ[pair[2]] = "account"
-                else if Str_Of(integ[pair[2]]) = "account"
-                    integ[pair[1]] = ""
-                    integ[pair[2]] = ""
-                end if
-            end for
-        end if
+        end for
     end if
     if found <> invalid
         if found <> ""
@@ -843,7 +846,7 @@ sub Nuvio_PullSettings(pid as string, index as integer, primary as boolean)
             integ["mdbFrom"] = "account"
         else if Str_Of(integ.mdbFrom) = "account"
             integ["mdbKey"] = ""
-            linked = St_Integrations()
+            linked = St_IntegrationsFor(pid)
             integ["mdbEnabled"] = (Str_Of(linked.mdbRefresh) <> "" or Str_Of(linked.mdbAccess) <> "") and Bool_Of(integ.mdbEnabled, false)
             integ["mdbFrom"] = ""
         end if
@@ -854,22 +857,22 @@ sub Nuvio_PullSettings(pid as string, index as integer, primary as boolean)
     Nuvio_PullCatalogs(prefs, index)
     if f = invalid
         St_Set("prefs_" + pid, prefs)
-        Nuvio_SaveIntegChanges(ParseJson(before), integ)
+        Nuvio_SaveIntegChanges(ParseJson(before), integ, pid)
         return
     end if
 
     Nuvio_MapFeatures(prefs, f, integ, pid, primary, true)
     St_Set("prefs_" + pid, prefs)
-    Nuvio_SaveIntegChanges(ParseJson(before), integ)
+    Nuvio_SaveIntegChanges(ParseJson(before), integ, pid)
 end sub
 
-sub Nuvio_SaveIntegChanges(before as dynamic, after as object)
+sub Nuvio_SaveIntegChanges(before as dynamic, after as object, pid as string)
     if type(before) <> "roAssociativeArray" then before = {}
-    fresh = St_Integrations()
+    fresh = St_IntegrationsFor(pid)
     for each k in after
         if FormatJson([after[k]]) <> FormatJson([before[k]]) then fresh[k] = after[k]
     end for
-    St_SaveIntegrations(fresh)
+    St_SaveIntegrationsFor(pid, fresh)
 end sub
 
 sub Nuvio_MapFeatures(prefs as object, f as object, integ as object, pid as string, primary as boolean, apply as boolean)
@@ -1022,7 +1025,7 @@ sub Nuvio_MapFeatures(prefs as object, f as object, integ as object, pid as stri
     end if
 
     db = f.debrid_settings
-    if primary and type(db) = "roAssociativeArray"
+    if type(db) = "roAssociativeArray"
         if IsBool(db.debrid_enabled) then integ["debridOn"] = db.debrid_enabled
         pick = Str_Of(db.preferred_resolver_provider_id)
         if pick = "torbox" or pick = "premiumize" then integ["debridPick"] = pick
@@ -1031,14 +1034,12 @@ sub Nuvio_MapFeatures(prefs as object, f as object, integ as object, pid as stri
     if type(tm) = "roAssociativeArray"
         lang = Str_Of(tm.tmdb_language)
         if lang <> "" then prefs["tmdbLanguage"] = lang
-        if primary
-            if IsBool(tm.tmdb_enabled) and Key_Tmdb(integ) <> "" then integ["tmdbEnabled"] = tm.tmdb_enabled
-            if IsBool(tm.tmdb_use_artwork) then integ["tmdbArtwork"] = tm.tmdb_use_artwork
-        end if
+        if IsBool(tm.tmdb_enabled) and Key_Tmdb(integ) <> "" then integ["tmdbEnabled"] = tm.tmdb_enabled
+        if primary and IsBool(tm.tmdb_use_artwork) then integ["tmdbArtwork"] = tm.tmdb_use_artwork
     end if
 
     md = f.mdblist_settings
-    if primary and type(md) = "roAssociativeArray"
+    if type(md) = "roAssociativeArray"
         key = Str_Of(md.mdblist_api_key).Trim()
         if key <> ""
             integ["mdbKey"] = key
@@ -1071,13 +1072,18 @@ sub Nuvio_MapFeatures(prefs as object, f as object, integ as object, pid as stri
         Nuvio_SetBool(prefs, "sizeBadges", sb.show_file_size_badges)
         Nuvio_SetBool(prefs, "addonLogo", sb.show_addon_logo)
         if UCase(Str_Of(sb.stream_badge_placement)) = "TOP" then prefs["badgePlace"] = "top" else prefs["badgePlace"] = "bottom"
-        rules = Badge_Compact(sb.stream_badge_rules)
-        if apply
-            if rules.Count() > 0
-                St_SaveBadges(pid, rules)
-            else
-                St_ClearBadges(pid)
-            end if
+    end if
+    raw = invalid
+    if type(sb) = "roAssociativeArray" then raw = sb.stream_badge_rules
+    rules = Badge_Compact(raw)
+    if rules.Count() = 0 and type(f.debrid_settings) = "roAssociativeArray" then rules = Badge_Compact(f.debrid_settings.debrid_stream_badge_rules)
+    if apply and (type(sb) = "roAssociativeArray" or rules.Count() > 0)
+        Dbg_Log("badges " + pid + " " + rules.Count().ToStr())
+        if rules.Count() > 0
+            St_SaveBadges(pid, rules)
+            St_WriteFile("badgefrom_" + pid, "account")
+        else if Str_Of(St_ReadFile("badgefrom_" + pid)) <> "web"
+            St_ClearBadges(pid)
         end if
     end if
 
@@ -1419,7 +1425,7 @@ function Nuvio_PushSettings(pid as string, index as integer) as boolean
     f = Nuvio_Decode(raw)
     orig = Nuvio_Decode(raw)
     remote = {}
-    Nuvio_MapFeatures(remote, f, St_Integrations(), pid, false, false)
+    Nuvio_MapFeatures(remote, f, St_IntegrationsFor(pid), pid, false, false)
     touched = St_Touched(pid)
     changed = false
     for each k in Nuvio_PushKeys()

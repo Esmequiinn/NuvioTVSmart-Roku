@@ -107,7 +107,11 @@ sub applyRowSizes(rows as object)
             extra = 0
             named = names and not Cw_IsRow(row) and shape <> "hero"
             if named then extra = 44
-            if row.hasField("labels") then row.labels = named else row.addFields({ labels: named })
+            if not row.hasField("labels")
+                row.addFields({ labels: named })
+            else if row.labels <> named
+                row.labels = named
+            end if
             labels.Push(not more and shape <> "hero")
             if shape = "hero"
                 sizes.Push([1600, 500])
@@ -276,6 +280,7 @@ sub Home_CarouselTimer()
 end sub
 
 sub onCarouselTimer()
+    m.lastAct = "onCarouselTimer"
     if m.page <> "home" or m.area <> "page" or overlayOpen() or m.busy or not m.homeRows.isInFocusChain()
         m.carouselWait = 1
         return
@@ -397,6 +402,13 @@ sub Grid_SeeAll(tile as object)
         Disc_OpenKey(key)
         return
     end if
+    found = Srv_FromKey(key)
+    if found <> invalid
+        title = Str_Of(found.lib.name) + "  ·  " + Str_Of(found.sv.name)
+        m.folderGrid = true
+        Folder_Load(title, { title: title, grid: true, sources: [{ provider: "server", sv: Str_Of(found.sv.id), lib: Str_Of(found.lib.id), title: title }] })
+        return
+    end if
     title = ""
     if m.gridFull <> invalid and m.gridFull.DoesExist(key) then title = m.gridFull[key].title
     if type(m.catalogs) = "roArray"
@@ -437,6 +449,13 @@ sub Grid_SeeAll(tile as object)
 end sub
 
 sub refreshContinueRow()
+    pt = CreateObject("roTimespan")
+    m.lastAct = "refreshContinueRow"
+    refreshContinueRow_Run()
+    Perf_Log("refreshContinueRow", pt)
+end sub
+
+sub refreshContinueRow_Run()
     root = m.homeRows.content
     if root = invalid then return
     at = 0
@@ -457,6 +476,23 @@ function Cw_IsRow(row as dynamic) as boolean
     if row = invalid then return false
     return row.id = "cw" or row.id = "cwup"
 end function
+
+sub Srv_LibraryTiles(root as object)
+    row = invalid
+    for each sv in Srv_List()
+        if sv.on <> false and type(sv.libs) = "roArray"
+            for each lib in sv.libs
+                if lib.on <> false
+                    if row = invalid
+                        row = root.createChild("ContentNode")
+                        row.title = L("Tus servidores")
+                    end if
+                    Content_Item(row, { title: Str_Of(lib.name) + "  ·  " + Str_Of(sv.name), kind: "seeall", metaId: "", poster: "", metaLine: TypePlural(Str_Of(lib.kind)), gridKey: Srv_GridKey(sv, lib) })
+                end if
+            end for
+        end if
+    end for
+end sub
 
 sub buildLibrary()
     m.libraryGrid = false
@@ -502,6 +538,7 @@ sub buildLibrary()
             end for
         end if
     end for
+    Srv_LibraryTiles(root)
     Cloud_LibraryRow(root)
     prev = m.libraryRows.rowItemFocused
     m.libraryRows.content = root
@@ -604,6 +641,7 @@ sub Search_ToRight()
 end sub
 
 sub onSearchText()
+    m.lastAct = "onSearchText"
     Ambient_Poke()
     m.searchText.text = m.keyboard.text
     m.searchTimer.control = "stop"
@@ -626,6 +664,7 @@ sub onSearchText()
 end sub
 
 sub onSearchTimer()
+    m.lastAct = "onSearchTimer"
     query = m.keyboard.text.Trim()
     if Len(query) >= 2 and query <> m.lastQuery then runSearch(query)
 end sub
@@ -662,10 +701,17 @@ sub runSearch(query as string)
 end sub
 
 sub onSearchRow(event as object)
+    m.lastAct = "onSearchRow"
     task = event.getRoSGNode()
     if m.searchTask = invalid or not task.isSameNode(m.searchTask) then return
-    row = task.row
-    if row = invalid then return
+    data = task.row
+    if type(data) <> "roAssociativeArray" or type(data.items) <> "roArray" then return
+    row = CreateObject("roSGNode", "ContentNode")
+    row.title = Str_Of(data.title)
+    for each it in data.items
+        Content_Item(row, it)
+    end for
+    if row.getChildCount() = 0 then return
     m.searchRoot.appendChild(row)
     if not m.searchRows.visible
         m.searchRows.content = m.searchRoot
@@ -676,6 +722,7 @@ sub onSearchRow(event as object)
 end sub
 
 sub onSearchDone(event as object)
+    m.lastAct = "onSearchDone"
     task = event.getRoSGNode()
     if m.searchTask = invalid or not task.isSameNode(m.searchTask) then return
     m.searchTask = invalid

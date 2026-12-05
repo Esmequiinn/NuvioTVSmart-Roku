@@ -137,6 +137,7 @@ sub Party_JoinFailed(text as string)
 end sub
 
 sub onPartyState()
+    m.lastAct = "onPartyState"
     st = m.partyTask.result
     if st = invalid then return
     kind = Str_Of(st.type)
@@ -472,6 +473,7 @@ sub Party_PanelClose()
 end sub
 
 sub onPartyPanelEvent()
+    m.lastAct = "onPartyPanelEvent"
     ev = m.partyPanel.event
     if ev = invalid then return
     kind = Str_Of(ev.type)
@@ -524,6 +526,7 @@ sub PartyJoin_Open()
 end sub
 
 sub onPartyJoinEvent()
+    m.lastAct = "onPartyJoinEvent"
     ev = m.partyJoin.event
     if ev = invalid then return
     if Str_Of(ev.type) = "join"

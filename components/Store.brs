@@ -214,6 +214,7 @@ function St_DeleteProfile(pid as string) as boolean
     St_Remove("prefs_" + pid)
     St_Remove("progress_" + pid)
     St_Remove("library_" + pid)
+    St_Remove("integ_" + pid)
     St_WriteFile("subdelay_" + pid, {})
     s = St_Settings()
     if s.active = pid
@@ -556,8 +557,8 @@ sub St_RemoveProgress(metaId as string)
             out.Push(e)
         end if
     end for
-    if not found then return
-    St_Set(St_ProgressKey(), out)
+    if found then St_Set(St_ProgressKey(), out)
+    if Left(metaId, 4) = "iptv" then return
     pid = St_ActiveProfile().id
     pending = St_ReadFile("progdel_" + pid)
     if type(pending) <> "roArray" then pending = []
@@ -770,10 +771,8 @@ function Key_SimklId(integ as object) as string
     return Str_Of(integ.simklClientId)
 end function
 
-function St_Integrations() as object
-    s = St_Get("integrations", invalid)
-    if type(s) <> "roAssociativeArray" then s = {}
-    defaults = {
+function St_IntegDefaults() as object
+    return {
         tmdbKey: ""
         tmdbEnabled: false
         tmdbArtwork: true
@@ -815,14 +814,115 @@ function St_Integrations() as object
         nuvioEmail: ""
         nuvioLastSync: ""
     }
+end function
+
+function St_IntegProfileKeys() as object
+    keys = ["mdbKey","mdbEnabled","mdbAccess","mdbRefresh","mdbExpires","mdbUser","mdbLast","mdbShow","mdbFrom","mdbDiag","traktToken","traktRefresh","traktUser","simklToken","simklUser","scrobble","cwSource","libSource","traktComments","traktTranslate","rateSource"]
+    keys.Append(St_IntegCopyKeys())
+    return keys
+end function
+
+function St_IntegCopyKeys() as object
+    return ["tmdbKey","tmdbEnabled","tmdbFrom","torboxKey","torboxFrom","premiumizeKey","premiumizeFrom","realdebridKey","realdebridFrom","debridOn","debridPick"]
+end function
+
+function St_IntegIsProfile(k as string) as boolean
+    if m.integKeySet = invalid
+        m.integKeySet = {}
+        for each name in St_IntegProfileKeys()
+            m.integKeySet[LCase(name)] = true
+        end for
+    end if
+    return m.integKeySet.DoesExist(LCase(k))
+end function
+
+function St_Integrations() as object
+    return St_IntegrationsFor(St_ActiveProfile().id)
+end function
+
+function St_IntegrationsFor(pid as string) as object
+    hit = St_Memo("integ_" + pid)
+    if hit <> invalid and type(hit.val) = "roAssociativeArray" then return St_IntegCopy(hit.val)
+    s = St_IntegBuild(pid)
+    St_MemoSet("integ_" + pid, s)
+    return St_IntegCopy(s)
+end function
+
+function St_IntegCopy(s as object) as object
+    out = {}
+    out.Append(s)
+    if type(s.mdbShow) = "roAssociativeArray"
+        show = {}
+        show.Append(s.mdbShow)
+        out.mdbShow = show
+    end if
+    return out
+end function
+
+function St_IntegBuild(pid as string) as object
+    St_IntegMigrate()
+    s = St_Get("integrations", invalid)
+    if type(s) <> "roAssociativeArray" then s = {}
+    defaults = St_IntegDefaults()
     s = St_CaseFix(s, defaults, false)
     for each k in defaults
         if not s.DoesExist(k) then s[k] = defaults[k]
     end for
-    if type(s.mdbShow) <> "roAssociativeArray" then s.mdbShow = defaults.mdbShow
     if Str_Of(s["nuvioUrl"]) = "" then s["nuvioUrl"] = defaults.nuvioUrl
+    ps = St_Get("integ_" + pid, invalid)
+    if type(ps) <> "roAssociativeArray" then ps = {}
+    ps = St_CaseFix(ps, defaults, false)
+    for each k in St_IntegProfileKeys()
+        if ps.DoesExist(k)
+            s[k] = ps[k]
+        else if defaults.DoesExist(k)
+            s[k] = defaults[k]
+        else
+            s[k] = ""
+        end if
+    end for
+    if type(s.mdbShow) <> "roAssociativeArray" then s.mdbShow = defaults.mdbShow
     return s
 end function
+
+sub St_IntegMigrate()
+    if m.integMigrated = true then return
+    if St_Get("integMigrated2", false) = true
+        m.integMigrated = true
+        return
+    end if
+    raw = St_Get("integrations", invalid)
+    if type(raw) <> "roAssociativeArray" then raw = {}
+    first = St_Get("integMigrated", false) <> true
+    copy = {}
+    for each k in St_IntegCopyKeys()
+        copy[LCase(k)] = true
+    end for
+    owner = ""
+    profiles = St_Profiles()
+    for each p in profiles
+        if owner = "" and ToInt(p.remote, 0) = 1 then owner = p.id
+    end for
+    if owner = "" and profiles.Count() > 0 then owner = profiles[0].id
+    for each p in profiles
+        ps = St_Get("integ_" + p.id, invalid)
+        if type(ps) <> "roAssociativeArray" then ps = {}
+        for each k in raw
+            if St_IntegIsProfile(k) and not ps.DoesExist(k)
+                if copy.DoesExist(LCase(k)) or (first and p.id = owner) then ps[k] = raw[k]
+            end if
+        end for
+        St_Set("integ_" + p.id, ps)
+    end for
+    g = {}
+    for each k in raw
+        if not St_IntegIsProfile(k) then g[k] = raw[k]
+    end for
+    St_Set("integrations", g)
+    St_Set("integMigrated", true)
+    St_Set("integMigrated2", true)
+    m.integMigrated = true
+end sub
 
 function St_CaseFix(src as object, defaults as object, preferMixed as boolean) as object
     out = {}
@@ -847,7 +947,17 @@ function St_CaseFix(src as object, defaults as object, preferMixed as boolean) a
 end function
 
 sub St_SaveIntegrations(s as object)
-    St_Set("integrations", s)
+    St_SaveIntegrationsFor(St_ActiveProfile().id, s)
+end sub
+
+sub St_SaveIntegrationsFor(pid as string, s as object)
+    ps = {}
+    g = {}
+    for each k in s
+        if St_IntegIsProfile(k) then ps[k] = s[k] else g[k] = s[k]
+    end for
+    St_Set("integrations", g)
+    St_Set("integ_" + pid, ps)
 end sub
 
 sub St_SetIntegration(name as string, value as dynamic)
@@ -1022,6 +1132,12 @@ function St_ReadFile(name as string) as dynamic
 end function
 
 sub St_WriteFile(name as string, value as dynamic)
+    pt = CreateObject("roTimespan")
+    St_WriteFileRun(name, value)
+    Perf_Log("write " + name, pt)
+end sub
+
+sub St_WriteFileRun(name as string, value as dynamic)
     text = FormatJson(value)
     fs = St_Fs()
     done = false

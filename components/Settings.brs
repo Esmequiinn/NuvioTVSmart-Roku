@@ -124,6 +124,20 @@ function Err_Text(e as object) as string
     return text
 end function
 
+function Set_DeviceInfo() as object
+    if m.setDevice <> invalid then return m.setDevice
+    dev = CreateObject("roDeviceInfo")
+    props = dev.GetDisplayProperties()
+    hdr = false
+    if type(props) = "roAssociativeArray" then hdr = Bool_Of(props.Hdr10, false)
+    yes = L("Sí")
+    no = L("No")
+    name = Str_Of(dev.GetModelDisplayName()) + " (" + Str_Of(dev.GetModel()) + ")  ·  " + L("Modo de video: ") + Str_Of(dev.GetVideoMode())
+    formats = "HEVC: " + Set_YesNo(Device_CanHevc(), yes, no) + "  ·  HDR10: " + Set_YesNo(hdr, yes, no) + "  ·  Dolby Vision: " + Set_YesNo(Device_CanDV(), yes, no) + "  ·  4K: " + Set_YesNo(Device_Can4K(), yes, no)
+    m.setDevice = { name: name, formats: formats, audio: Device_AudioSummary() }
+    return m.setDevice
+end function
+
 function Settings_Model() as object
     integ = St_Integrations()
     prefs = St_Prefs()
@@ -309,7 +323,7 @@ function Settings_Model() as object
     playback.rows.Push(Set_Toggle("clock", L("Reloj en el reproductor"), "", Bool_Of(Set_Pref(prefs, defaults, "clock"), true)))
     playback.rows.Push(Set_Toggle("rokuSafe", L("Priorizar fuentes compatibles con Roku"), L("La reproducción automática nunca elige fuentes que tu Roku no puede reproducir (HEVC, 4K o Dolby Vision según tu modelo y tu tele) y deja al final los REMUX con audio TrueHD o DTS-HD."), Bool_Of(Set_Pref(prefs, defaults, "rokuSafe"), true)))
     playback.rows.Push(Set_Header(L("Audio de tu Roku")))
-    playback.rows.Push(Set_Info("audioCaps", L("Lo que tu Roku puede reproducir"), Device_AudioSummary(), ""))
+    playback.rows.Push(Set_Info("audioCaps", L("Lo que tu Roku puede reproducir"), Set_DeviceInfo().audio, ""))
     playback.rows.Push(Set_Toggle("audioSafe", L("Saltar audio que tu Roku no reproduce"), L("La reproducción automática y el cambio de fuente saltan las fuentes con audio de la lista No, como DTS o TrueHD."), Bool_Of(Set_Pref(prefs, defaults, "audioSafe"), true)))
     playback.rows.Push(Set_Toggle("stereoOnly", L("Solo audio estéreo (2.0)"), L("Para Roku o TV sin sonido envolvente: salta las fuentes marcadas como 5.1, 7.1, Atmos, Dolby o DTS, salvo que también digan 2.0 o estéreo."), Bool_Of(Set_Pref(prefs, defaults, "stereoOnly"), false)))
     playback.rows.Push(Set_Toggle("parentalGuide", L("Avisos de contenido"), L("Al empezar muestra si tiene violencia, desnudez, lenguaje soez, drogas o terror."), Bool_Of(Set_Pref(prefs, defaults, "parentalGuide"), true)))
@@ -444,27 +458,32 @@ function Settings_Model() as object
     corner = Str_Of(St_Settings()["corners"])
     if not cornerNames.DoesExist(corner) then corner = "auto"
     advanced.rows.Push(Set_Row("corners", L("Esquinas redondeadas"), L("Si los pósters o las fotos se ven redondeados solo de un lado, prueba otra opción y vuelve a abrir el canal."), cornerNames[corner]))
+    perfNames = { auto: L("Automático"), light: L("Ligero"), normal: L("Normal") }
+    perfMode = Perf_Mode()
+    perfValue = perfNames[perfMode]
+    if perfMode = "auto" and Perf_Light() then perfValue = perfValue + " (" + L("ligero") + ")"
+    if App_Lite() then perfValue = perfNames.light
+    advanced.rows.Push(Set_Row("perfMode", L("Modo de rendimiento"), L("Ligero descarga menos cosas a la vez y prepara menos pósters por adelantado, para Roku más lentos. No cambia la calidad de imagen ni de video. Automático lo activa solo si tu Roku se traba seguido."), perfValue))
     advanced.rows.Push(Set_Toggle("playerStats", L("Datos técnicos en el reproductor"), L("Muestra resolución, códec, audio y bitrate mientras ves algo."), Bool_Of(Set_Pref(prefs, defaults, "playerStats"), false)))
     advanced.rows.Push(Set_Row("clearHistory", L("Borrar historial de Seguir viendo"), L("Solo de este perfil."), ""))
     advanced.rows.Push(Set_Row("phone", L("Configurar desde el celular"), "", url))
 
     about = { id: "about", label: L("Acerca de"), subtitle: L("Información de la app, actualizaciones y enlaces legales"), rows: [] }
     about.rows.Push({ id: "", kind: "logo", label: L("Versión ") + App_Version(), desc: L("Fork no oficial de Nuvio para Roku") })
-    about.rows.Push(Set_Info("version", L("Nuvio TV para Roku"), L("Fork no oficial de Nuvio para Roku"), App_Version()))
+    verText = App_Version()
+    if App_Lite() then verText = verText + " · Lite"
+    about.rows.Push(Set_Info("version", L("Nuvio TV para Roku"), L("Fork no oficial de Nuvio para Roku"), verText))
     about.rows.Push(Set_Info("license", L("Licencia"), L("Basado en Nuvio, licencia GPL-3.0."), "GPL-3.0"))
-    dev = CreateObject("roDeviceInfo")
-    props = dev.GetDisplayProperties()
-    hdr = false
-    if type(props) = "roAssociativeArray" then hdr = Bool_Of(props.Hdr10, false)
+    dev = Set_DeviceInfo()
     yes = L("Sí")
     no = L("No")
-    about.rows.Push(Set_Info("device", L("Tu Roku"), Str_Of(dev.GetModelDisplayName()) + " (" + Str_Of(dev.GetModel()) + ")  ·  " + L("Modo de video: ") + Str_Of(dev.GetVideoMode()), ""))
+    about.rows.Push(Set_Info("device", L("Tu Roku"), dev.name, ""))
     gifDiag = L("No")
     if m.top.findNode("gifArt") <> invalid then gifDiag = L("Sí")
     gifDiag = gifDiag + "  ·  " + m.top.subtype()
     if Str_Of(m.gifLastState) <> "" then gifDiag = gifDiag + "  ·  " + m.gifLastState
     about.rows.Push(Set_Info("gifDiag", L("Imágenes animadas (GIF)"), gifDiag, ""))
-    formats = "HEVC: " + Set_YesNo(Device_CanHevc(), yes, no) + "  ·  HDR10: " + Set_YesNo(hdr, yes, no) + "  ·  Dolby Vision: " + Set_YesNo(Device_CanDV(), yes, no) + "  ·  4K: " + Set_YesNo(Device_Can4K(), yes, no)
+    formats = dev.formats
     trailerDiag = Str_Of(St_Get("trailerDiag", ""))
     if trailerDiag <> "" then about.rows.Push(Set_Info("trailerDiag", L("Último tráiler de YouTube"), trailerDiag, ""))
     about.rows.Push(Set_Info("formats", L("Formatos compatibles"), formats + chr(10) + L("Según tu Roku y tu tele. La reproducción automática evita lo que no es compatible."), ""))
@@ -478,6 +497,8 @@ end function
 
 sub openSettings()
     hideExpanded()
+    m.liveStats = invalid
+    m.setDevice = invalid
     model = invalid
     try
         model = Settings_Model()
@@ -522,10 +543,12 @@ sub closeSettings()
 end sub
 
 sub onSettingsBack()
+    m.lastAct = "onSettingsBack"
     closeSettings()
 end sub
 
 sub onSettingsEvent()
+    m.lastAct = "onSettingsEvent"
     ev = m.settings.event
     if ev = invalid or m.busy then return
     row = Str_Of(ev.row)
@@ -582,6 +605,9 @@ sub onSettingsEvent()
         st = St_Settings()
         st["rememberProfile"] = not Bool_Of(st.rememberProfile, false)
         St_SaveSettings(st)
+        refreshSettings()
+    else if row = "perfMode"
+        Perf_SetMode(Set_Cycle(["auto", "light", "normal"], Perf_Mode()))
         refreshSettings()
     else if row = "corners"
         st = St_Settings()
@@ -868,16 +894,17 @@ sub startLogin(service as string)
     else
         showBusy(L("Preparando el inicio de sesión..."))
     end if
-    m.accountTask = CreateObject("roSGNode", "AccountTask")
-    m.accountTask.mode = mode
-    m.accountTask.observeField("result", "onLoginStarted")
-    m.accountTask.control = "RUN"
+    m.loginTask = CreateObject("roSGNode", "AccountTask")
+    m.loginTask.mode = mode
+    m.loginTask.observeField("result", "onLoginStarted")
+    m.loginTask.control = "RUN"
 end sub
 
 sub onLoginStarted(event as object)
+    m.lastAct = "onLoginStarted"
     task = event.getRoSGNode()
-    if m.accountTask = invalid or not task.isSameNode(m.accountTask) then return
-    m.accountTask = invalid
+    if m.loginTask = invalid or not task.isSameNode(m.loginTask) then return
+    m.loginTask = invalid
     hideBusy()
     r = task.result
     if m.login = invalid then return
@@ -926,6 +953,7 @@ function menuLogin() as object
 end function
 
 sub onLoginTimer()
+    m.lastAct = "onLoginTimer"
     if m.login = invalid or m.loginPoll <> invalid then return
     mode = "nuvioQrPoll"
     if m.login.service = "trakt" then mode = "traktPoll"
@@ -941,6 +969,7 @@ sub onLoginTimer()
 end sub
 
 sub onLoginPolled(event as object)
+    m.lastAct = "onLoginPolled"
     task = event.getRoSGNode()
     if m.loginPoll = invalid or not task.isSameNode(m.loginPoll) then return
     m.loginPoll = invalid
@@ -1017,13 +1046,15 @@ sub startNuvioSync()
     runNuvioSync()
 end sub
 
-sub startQuietSync()
+sub startQuietSync(force = false as boolean)
     if St_Integrations().nuvioAccess = "" then return
+    if not force and m.syncClock <> invalid and m.syncClock.TotalSeconds() < 120 then return
     if m.accountTask <> invalid
-        m.pendingSync = true
+        if force then m.pendingSync = true
         return
     end if
     m.quietSync = true
+    m.syncClock = CreateObject("roTimespan")
     runNuvioSync()
 end sub
 
@@ -1035,13 +1066,14 @@ sub runNuvioSync()
 end sub
 
 sub onNuvioSynced(event as object)
+    m.lastAct = "onNuvioSynced"
     task = event.getRoSGNode()
     if m.accountTask = invalid or not task.isSameNode(m.accountTask) then return
     m.accountTask = invalid
     Sync_Handle(task)
     if Bool_Of(m.pendingSync, false)
         m.pendingSync = false
-        startQuietSync()
+        startQuietSync(true)
     end if
 end sub
 
@@ -1077,10 +1109,11 @@ sub TrackAuth_Hide()
 end sub
 
 sub onTrackAuthEvent()
+    m.lastAct = "onTrackAuthEvent"
     ev = m.trackAuth.event
     if ev = invalid then return
     TrackAuth_Hide()
-    m.accountTask = invalid
+    m.loginTask = invalid
     cancelLogin()
     focusCurrent()
 end sub

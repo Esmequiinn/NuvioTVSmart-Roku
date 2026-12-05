@@ -9,6 +9,7 @@ sub Rate_Refresh(force as boolean)
 end sub
 
 sub onRateLoaded(event as object)
+    m.lastAct = "onRateLoaded"
     task = event.getRoSGNode()
     if m.rateLoadTask = invalid or not task.isSameNode(m.rateLoadTask) then return
     m.rateLoadTask = invalid
@@ -47,6 +48,7 @@ sub Rate_Open(kind as string, metaId as string, season as integer, episode as in
 end sub
 
 sub onRatePanel()
+    m.lastAct = "onRatePanel"
     r = m.ratePanel.result
     m.ratePanel.visible = false
     data = m.rateData
@@ -75,6 +77,7 @@ sub Rate_Choose(choice as string, data as dynamic)
 end sub
 
 sub onRateSent(event as object)
+    m.lastAct = "onRateSent"
     task = event.getRoSGNode()
     if m.rateTask = invalid or not task.isSameNode(m.rateTask) then return
     m.rateTask = invalid

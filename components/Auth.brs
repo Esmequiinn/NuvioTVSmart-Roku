@@ -37,6 +37,7 @@ sub Auth_StartQr()
 end sub
 
 sub onAuthStarted(event as object)
+    m.lastAct = "onAuthStarted"
     task = event.getRoSGNode()
     if m.authTask = invalid or not task.isSameNode(m.authTask) then return
     m.authTask = invalid
@@ -62,6 +63,7 @@ sub onAuthStarted(event as object)
 end sub
 
 sub onAuthEvent()
+    m.lastAct = "onAuthEvent"
     ev = m.auth.event
     if ev = invalid then return
     kind = Str_Of(ev.type)
@@ -85,7 +87,7 @@ sub Auth_Approved()
     if onboarding
         showProfiles()
         m.syncToast = true
-        startQuietSync()
+        startQuietSync(true)
         Toast_Show(L("Sesión iniciada. Sincronizando con Nuvio..."))
     else
         focusCurrent()

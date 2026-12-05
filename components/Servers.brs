@@ -383,3 +383,39 @@ function Srv_Gb(size as double) as string
     tenths = Int(size / 107374182.4 + 0.5)
     return Int(tenths / 10).ToStr() + "." + (tenths mod 10).ToStr() + " GB"
 end function
+
+function Srv_GridKey(sv as object, lib as object) as string
+    return "srv|" + Str_Of(sv.id) + "|" + Str_Of(lib.id)
+end function
+
+function Srv_FromKey(key as string) as dynamic
+    svId = ""
+    libId = ""
+    if Left(key, 4) = "srv|"
+        rest = Mid(key, 5)
+        cut = 0
+        for i = Len(rest) to 1 step -1
+            if cut = 0 and Mid(rest, i, 1) = "|" then cut = i
+        end for
+        if cut = 0 then return invalid
+        svId = Left(rest, cut - 1)
+        libId = Mid(rest, cut + 1)
+    else if Left(key, 4) = "srv:"
+        rest = Mid(key, 5)
+        cut = 0
+        for i = Len(rest) to 1 step -1
+            if cut = 0 and Mid(rest, i, 1) = ":" then cut = i
+        end for
+        if cut = 0 then return invalid
+        svId = Left(rest, cut - 1)
+        libId = Mid(rest, cut + 1)
+    else
+        return invalid
+    end if
+    sv = Srv_Find(svId)
+    if sv = invalid or type(sv.libs) <> "roArray" then return invalid
+    for each lib in sv.libs
+        if Str_Of(lib.id) = libId then return { sv: sv, lib: lib }
+    end for
+    return invalid
+end function

@@ -15,12 +15,14 @@ sub Sheet_Close()
 end sub
 
 sub onSheetClosed()
+    m.lastAct = "onSheetClosed"
     if not m.sheet.visible then return
     if m.sheetHandler = "message" and Bool_Of(m.exitAfterDialog, false) then m.top.exitApp = true
     Sheet_Close()
 end sub
 
 sub onSheetChosen()
+    m.lastAct = "onSheetChosen"
     if not m.sheet.visible then return
     choice = m.sheet.chosen
     handler = Str_Of(m.sheetHandler)
@@ -173,6 +175,13 @@ sub Options_RunContinue(choice as string, target as object)
 end sub
 
 sub Options_RunPoster(choice as string, target as object)
+    pt = CreateObject("roTimespan")
+    m.lastAct = "Options_RunPoster"
+    Options_RunPoster_Run(choice, target)
+    Perf_Log("Options_RunPoster", pt)
+end sub
+
+sub Options_RunPoster_Run(choice as string, target as object)
     item = target.item
     if choice = "details"
         openDetails(item)

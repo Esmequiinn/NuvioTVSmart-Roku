@@ -84,6 +84,7 @@ sub closeDetails(refocus as boolean)
 end sub
 
 sub onDetailsBack()
+    m.lastAct = "onDetailsBack"
     if m.busy
         cancelBusy()
         return
@@ -92,6 +93,7 @@ sub onDetailsBack()
 end sub
 
 sub onDetailsMeta(event as object)
+    m.lastAct = "onDetailsMeta"
     task = event.getRoSGNode()
     if m.metaTask = invalid or not task.isSameNode(m.metaTask) then return
     m.metaTask = invalid
@@ -164,6 +166,7 @@ sub onDetailsMeta(event as object)
 end sub
 
 sub onDetailsComments(event as object)
+    m.lastAct = "onDetailsComments"
     task = event.getRoSGNode()
     if m.commentTask = invalid or not task.isSameNode(m.commentTask) then return
     m.commentTask = invalid
@@ -284,6 +287,7 @@ sub renderDetailButtons()
 end sub
 
 sub onDetailsSelected()
+    m.lastAct = "onDetailsSelected"
     if m.busy then return
     runDetailAction(m.details.selected)
 end sub
@@ -820,6 +824,7 @@ function reusableLink() as dynamic
 end function
 
 sub onSubsLoaded(event as object)
+    m.lastAct = "onSubsLoaded"
     task = event.getRoSGNode()
     if m.subtitleTask = invalid or not task.isSameNode(m.subtitleTask) then return
     m.subtitleTask = invalid
@@ -890,6 +895,7 @@ sub syncStreams()
 end sub
 
 sub onStreamBatch(event as object)
+    m.lastAct = "onStreamBatch"
     task = event.getRoSGNode()
     if m.streamTask = invalid or not task.isSameNode(m.streamTask) then return
     b = task.batch
@@ -903,12 +909,14 @@ sub onStreamBatch(event as object)
 end sub
 
 sub onAutoTimer()
+    m.lastAct = "onAutoTimer"
     if m.ctx.decided or not m.ctx.loading then return
     m.ctx.timerFired = true
     tryAutoPick(false)
 end sub
 
 sub onStreamsLoaded(event as object)
+    m.lastAct = "onStreamsLoaded"
     Streams_Done(event.getRoSGNode())
 end sub
 
@@ -1002,6 +1010,7 @@ sub closeStreams(refocus as boolean)
 end sub
 
 sub onStreamsEvent()
+    m.lastAct = "onStreamsEvent"
     ev = m.streamsScreen.event
     if ev = invalid then return
     kind = Str_Of(ev.type)
@@ -1056,9 +1065,7 @@ sub playStream(index as integer, startAt as integer)
     streams = m.ctx.streams
     if streams = invalid or index < 0 or index >= streams.Count() then return
     s = streams[index]
-    m.ctx.tsAudio = invalid
-    m.ctx.tsNote = ""
-    m.ctx.tsDuration = 0
+    m.ctx.isTs = false
     m.ctx.sourceIndex = index
     m.ctx.playingUrl = s.url
     m.ctx.playingStream = s
@@ -1114,6 +1121,7 @@ function Probe_Needed(url as string) as boolean
 end function
 
 sub onProbeResult(event as object)
+    m.lastAct = "onProbeResult"
     task = event.getRoSGNode()
     if m.probeTask = invalid or not task.isSameNode(m.probeTask) then return
     m.probeTask = invalid
@@ -1142,132 +1150,15 @@ sub onProbeResult(event as object)
         wrapped.Append(m.ctx.attempts)
         m.ctx.attempts = wrapped
     end if
-    m.ctx.tsAudio = invalid
-    m.ctx.tsNote = ""
-    m.ctx.tsDuration = 0
-    m.ctx.tsRetries = 0
-    if r <> invalid and Bool_Of(r.ts, false)
-        if not Bool_Of(r.ranges, false)
-            m.ctx.tsNote = L("El servidor de este enlace no deja leer sus audios.")
-        else if type(r.tsInfo) <> "roAssociativeArray"
-            m.ctx.tsNote = L("No se pudieron leer los audios de este archivo.")
-        else
-            m.ctx.tsDuration = ToInt(r.tsInfo.duration, 0)
-        end if
-    end if
-    if m.ctx.tsDuration <= 0 and r <> invalid and Bool_Of(r.ts, false) then m.ctx.tsDuration = Probe_Duration()
+    m.ctx.isTs = r <> invalid and Bool_Of(r.ts, false)
     if m.server <> invalid and r <> invalid and Bool_Of(r.ts, false) and Bool_Of(r.ranges, false) and r.size > 1000000
-        m.server.hls = Ts_Session(s, src, r)
+        m.server.hls = { url: src, size: r.size, duration: Probe_Duration() }
         m.hlsSerial = ToInt(m.hlsSerial, 0) + 1
         wrapped = [{ url: "http://127.0.0.1:8888/hls.m3u8?v=" + m.hlsSerial.ToStr(), fmt: "hls" }]
         wrapped.Append(m.ctx.attempts)
         m.ctx.attempts = wrapped
     end if
     Play_Begin()
-end sub
-
-function Ts_Retry(position as integer) as boolean
-    if m.ctx = invalid or m.server = invalid then return false
-    attempts = m.ctx.attempts
-    cur = ToInt(m.ctx.attempt, 0)
-    if type(attempts) <> "roArray" or cur >= attempts.Count() then return false
-    if Left(Str_Of(attempts[cur].url), 33) <> "http://127.0.0.1:8888/hls.m3u8?v=" then return false
-    tries = ToInt(m.ctx.tsRetries, 0)
-    if tries >= 3 then return false
-    m.ctx.tsRetries = tries + 1
-    Dbg_Log("ts retry " + m.ctx.tsRetries.ToStr() + " at " + position.ToStr())
-    h = m.server.hls
-    if type(h) <> "roAssociativeArray" then return false
-    m.hlsSerial = ToInt(m.hlsSerial, 0) + 1
-    h.serial = m.hlsSerial
-    m.server.hls = h
-    attempts[cur].url = "http://127.0.0.1:8888/hls.m3u8?v=" + m.hlsSerial.ToStr()
-    m.ctx.attempts = attempts
-    if position > 5 then m.ctx.startAt = position
-    refreshResume()
-    Load_Note(L("Reconectando..."))
-    launchAttempt()
-    return true
-end function
-
-function Ts_Session(s as object, src as string, r as object) as object
-    info = r.tsInfo
-    h = { url: src, size: r.size, duration: Probe_Duration(), serial: ToInt(m.hlsSerial, 0) + 1 }
-    if type(info) <> "roAssociativeArray" then return h
-    if ToInt(info.duration, 0) > 0 then h.duration = ToInt(info.duration, 0)
-    audio = info.audio
-    if type(audio) <> "roArray" or audio.Count() < 2 or ToInt(h.duration, 0) <= 0 then return h
-    caps = Device_Audio()
-    tracks = []
-    for each a in audio
-        fam = Str_Of(a.family)
-        ok = fam = "aac" or fam = "mp3" or (fam = "ac3" and Bool_Of(caps.ac3, false)) or (fam = "eac3" and Bool_Of(caps.eac3, false))
-        tracks.Push({ pid: ToInt(a.pid, -1), lang: Str_Of(a.lang), codec: Str_Of(a.codec), ok: ok })
-    end for
-    pick = Ts_PickAudio(tracks)
-    if pick < 0 then return h
-    h.proxy = true
-    h.start = ToInt(info.start, 0)
-    h.pmtPid = ToInt(info.pmtPid, -1)
-    h.videoPid = ToInt(info.videoPid, -1)
-    h.videoKind = ToInt(info.videoKind, 27)
-    if type(info.marks) = "roArray" then h.marks = info.marks
-    h.pat = Str_Of(info.pat)
-    h.pmt = Str_Of(info.pmt)
-    h.headers = Stream_Heads(s, src)
-    Ts_Keep(h, tracks, pick)
-    m.ctx.tsAudio = { tracks: tracks, selected: pick }
-    return h
-end function
-
-function Ts_PickAudio(tracks as object) as integer
-    original = Str_Of(m.ctx.originalLang)
-    for each pref in ["audioLang", "audioLang2"]
-        wanted = Lang_Resolve(Str_Of(St_Pref(pref)), original)
-        if wanted <> ""
-            for i = 0 to tracks.Count() - 1
-                if tracks[i].ok and tracks[i].lang <> "" and Lang_Matches(tracks[i].lang, wanted) then return i
-            end for
-        end if
-    end for
-    for i = 0 to tracks.Count() - 1
-        if tracks[i].ok then return i
-    end for
-    return -1
-end function
-
-sub Ts_Keep(h as object, tracks as object, pick as integer)
-    h.keep = tracks[pick].pid
-    drop = []
-    for i = 0 to tracks.Count() - 1
-        if i <> pick then drop.Push(tracks[i].pid)
-    end for
-    h.drop = drop
-end sub
-
-sub Ts_SwitchAudio(index as integer, position as integer)
-    ts = m.ctx.tsAudio
-    if type(ts) <> "roAssociativeArray" or index < 0 or index >= ts.tracks.Count() then return
-    if index = ToInt(ts.selected, -1) then return
-    if not ts.tracks[index].ok
-        Alt_Audio(position)
-        return
-    end if
-    h = m.server.hls
-    if type(h) <> "roAssociativeArray" or not Bool_Of(h.proxy, false) then return
-    Ts_Keep(h, ts.tracks, index)
-    m.hlsSerial = ToInt(m.hlsSerial, 0) + 1
-    h.serial = m.hlsSerial
-    m.server.hls = h
-    ts.selected = index
-    m.ctx.tsAudio = ts
-    attempts = m.ctx.attempts
-    cur = ToInt(m.ctx.attempt, 0)
-    if type(attempts) = "roArray" and cur < attempts.Count() then attempts[cur].url = "http://127.0.0.1:8888/hls.m3u8?v=" + m.hlsSerial.ToStr()
-    m.ctx.attempts = attempts
-    if position > 5 then m.ctx.startAt = position
-    refreshResume()
-    launchAttempt()
 end sub
 
 function Probe_Duration() as integer
@@ -1297,6 +1188,7 @@ sub Play_Begin()
 end sub
 
 sub onSubsWait()
+    m.lastAct = "onSubsWait"
     if m.ctx = invalid then return
     m.ctx.subsWaited = true
     if Bool_Of(m.ctx.waitingSubs, false)
@@ -1478,7 +1370,6 @@ sub launchAttempt()
     m.ctx.loadedSubs = tracks.Count()
     resume = ToInt(m.ctx.startAt, 0)
     if resume > 0 and Str_Of(m.ctx.resumeMode) = "" then content.PlayStart = resume
-    if type(m.ctx.tsAudio) = "roArray" then Dbg_Log("launch " + Left(attempt.url, 48) + " fmt=" + Str_Of(attempt.fmt) + " start=" + resume.ToStr() + " mode=" + Str_Of(m.ctx.resumeMode))
     video = m.playerVideo
     video.control = "stop"
     video.EnableCookies()
@@ -1501,12 +1392,8 @@ sub launchAttempt()
     lowered = LCase(s.url)
     q = Instr(1, lowered, "?")
     if q > 0 then lowered = Left(lowered, q - 1)
-    isLocal = Instr(1, attempt.url, "127.0.0.1:8888/hls.m3u8") > 0
-    m.player.altAudio = attempt.fmt = "hls" and (Right(lowered, 3) = ".ts" or isLocal)
-    if isLocal and type(m.ctx.tsAudio) = "roAssociativeArray" then m.player.tsAudio = m.ctx.tsAudio else m.player.tsAudio = { note: Str_Of(m.ctx.tsNote) }
-    known = 0
-    if attempt.fmt = "" and ToInt(m.ctx.tsDuration, 0) > 0 then known = ToInt(m.ctx.tsDuration, 0)
-    m.player.knownDuration = known
+    m.player.altAudio = attempt.fmt = "hls" and Right(lowered, 3) = ".ts"
+    m.player.tsSource = Bool_Of(m.ctx.isTs, false) or Right(lowered, 3) = ".ts"
 end sub
 
 sub Alt_Audio(position as integer)
@@ -1612,6 +1499,7 @@ sub rememberStream()
 end sub
 
 sub onPlayerEvent()
+    m.lastAct = "onPlayerEvent"
     try
         Player_Event()
     catch e
@@ -1687,8 +1575,6 @@ sub Player_Event()
         m.ctx.resumeMode = ""
         refreshResume()
         launchAttempt()
-    else if kind = "tsAudio"
-        Ts_SwitchAudio(ToInt(ev.index, -1), ToInt(ev.position, 0))
     else if kind = "subsReload"
         reloadWithSubtitle(Str_Of(ev.url), ToInt(ev.position, 0))
     else if kind = "subError"
@@ -1706,7 +1592,6 @@ sub Player_Event()
         if position < 10 and Bool_Of(m.ctx.reusedPlay, false)
             fallbackFromReuse()
         else if Resume_Retry(position)
-        else if Ts_Retry(position)
         else if position > 30 and not Bool_Of(m.ctx.retriedDrop, false)
             m.ctx.retriedDrop = true
             m.ctx.startAt = position
@@ -1736,7 +1621,6 @@ sub Player_Event()
         if Alt_Restore(ToInt(m.ctx.startAt, 0))
         else if position < 10 and Bool_Of(m.ctx.reusedPlay, false)
             fallbackFromReuse()
-        else if Ts_Retry(position)
         else if not nextAttempt(position)
             if position > 10 then saveProgress()
             Play_Fail(position, playbackFailureText(Str_Of(ev.message)))
@@ -1839,6 +1723,7 @@ sub Extras_Run(mode as string, params as object)
 end sub
 
 sub onExtrasResult(event as object)
+    m.lastAct = "onExtrasResult"
     task = event.getRoSGNode()
     r = task.result
     if m.extrasTasks <> invalid
@@ -1922,13 +1807,9 @@ sub playNext(nxt as object)
 end sub
 
 sub onPlayerVideoState()
+    m.lastAct = "onPlayerVideoState"
     if not m.player.visible then return
     state = m.playerVideo.state
-    if m.ctx <> invalid and type(m.ctx.tsAudio) = "roArray"
-        msg = "video " + state + " pos=" + Int(m.playerVideo.position).ToStr() + " attempt=" + ToInt(m.ctx.attempt, 0).ToStr()
-        if state = "error" then msg = msg + " code=" + Str_Any(m.playerVideo.errorCode) + " " + Str_Of(m.playerVideo.errorMsg) + " " + Str_Of(m.playerVideo.errorStr)
-        Dbg_Log(msg)
-    end if
     if state = "playing"
         rememberStream()
         m.ctx.reusedPlay = false
@@ -1961,12 +1842,20 @@ sub scrobble(action as string)
 end sub
 
 sub onPlayerPosition()
+    m.lastAct = "onPlayerPosition"
     if not m.player.visible then return
     current = Int(m.playerVideo.position)
     if Abs(current - m.lastSaved) >= 10 then saveProgress()
 end sub
 
 sub saveProgress()
+    pt = CreateObject("roTimespan")
+    m.lastAct = "saveProgress"
+    saveProgress_Run()
+    Perf_Log("saveProgress", pt)
+end sub
+
+sub saveProgress_Run()
     video = m.playerVideo
     current = Int(video.position)
     total = Int(video.duration)
@@ -2099,9 +1988,15 @@ function progressThumb() as string
 end function
 
 sub closePlayer(save as boolean)
+    pt = CreateObject("roTimespan")
+    m.lastAct = "closePlayer"
+    closePlayer_Run(save)
+    Perf_Log("closePlayer", pt)
+end sub
+
+sub closePlayer_Run(save as boolean)
     try
         Progress_Soon()
-        Poster_Check()
         if m.party <> invalid
             m.partyIdle = m.party.mediaKey
             m.partyFollowing = ""
@@ -2158,6 +2053,7 @@ sub startTrailerLookup(meta as object)
 end sub
 
 sub onTrailerFound(event as object)
+    m.lastAct = "onTrailerFound"
     task = event.getRoSGNode()
     if m.trailerTask = invalid or not task.isSameNode(m.trailerTask) then return
     m.trailerTask = invalid
@@ -2183,6 +2079,7 @@ sub openTrailer(t as object)
 end sub
 
 sub onTrailerEvent()
+    m.lastAct = "onTrailerEvent"
     ev = m.trailerPlayer.event
     if ev = invalid then return
     m.trailerOpen = false
@@ -2193,6 +2090,7 @@ sub onTrailerEvent()
 end sub
 
 sub onStallTimer()
+    m.lastAct = "onStallTimer"
     if m.ctx = invalid or not m.player.visible or m.ctx.playingStream = invalid then return
     video = m.playerVideo
     if video.position >= 1 then return

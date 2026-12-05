@@ -1,5 +1,16 @@
 function Vod_MaxItems() as integer
+    if App_Lite() then return 6000
     return 25000
+end function
+
+function Vod_MaxBody() as integer
+    if App_Lite() then return 10485760
+    return 16777216
+end function
+
+function Vod_MaxCats() as integer
+    if App_Lite() then return 60
+    return 150
 end function
 
 sub Vod_Begin(sig as string)
@@ -187,15 +198,24 @@ sub Vod_Xtream(lst as object)
         if type(cats) = "roArray"
             done = 0
             for each c in cats
-                if m.vod.total >= Vod_MaxItems() or done >= 150 then exit for
+                if m.vod.total >= Vod_MaxItems() or done >= Vod_MaxCats() then exit for
                 if type(c) = "roAssociativeArray"
                     done = done + 1
                     cid = Str_Any(c.category_id)
                     cname = Str_Of(c.category_name)
                     if mode = "vod" then action = "get_vod_streams" else action = "get_series"
                     r = Iptv_Fetch(api + "&action=" + action + "&category_id=" + cid.EncodeUriComponent(), 60000)
-                    list = ParseJson(r.body)
+                    list = invalid
+                    if not App_Lite()
+                        list = ParseJson(r.body)
+                    else if Len(r.body) > Vod_MaxBody()
+                        Dbg_Log("vod skip " + mode + " cat=" + cid + " " + Int(Len(r.body) / 1024).ToStr() + "KB")
+                    else
+                        sleep(30)
+                        list = ParseJson(r.body)
+                    end if
                     r = invalid
+                    sleep(15)
                     if type(list) = "roArray" and list.Count() > 0
                         kind = "movie"
                         if mode = "series" then kind = "series"
@@ -206,6 +226,7 @@ sub Vod_Xtream(lst as object)
                             if n >= 2000 or m.vod.total >= Vod_MaxItems() then exit for
                             if type(s) = "roAssociativeArray"
                                 n = n + 1
+                                Task_Yield(n, 100)
                                 rawName = Str_Of(s.name)
                                 clean = Vod_Clean(rawName)
                                 tmdb = Vod_Digits(Str_Any(s.tmdb))

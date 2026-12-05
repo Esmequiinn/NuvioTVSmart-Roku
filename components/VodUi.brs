@@ -27,6 +27,7 @@ sub VodUi_Run(mode as string, params as object, data as object)
 end sub
 
 sub onVodUiResult(event as object)
+    m.lastAct = "onVodUiResult"
     task = event.getRoSGNode()
     if m.vodUiTask = invalid or not task.isSameNode(m.vodUiTask) then return
     m.vodUiTask = invalid

@@ -21,13 +21,22 @@ end function
 
 function Plex_Pin() as object
     r = Http_Request("POST", "https://plex.tv/api/v2/pins?strong=false", Plex_Headers(""), invalid, 15000)
-    if type(r.json) <> "roAssociativeArray" or Str_Any(r.json.id) = "" then return { ok: false, error: L("No se pudo conectar con el servidor.") + " (HTTP " + r.code.ToStr() + ")" }
-    return { ok: true, deviceCode: Str_Any(r.json.id), userCode: Str_Of(r.json.code), url: "https://plex.tv/link", interval: 3, expires: ToInt(r.json.expiresIn, 900) }
+    if type(r.json) <> "roAssociativeArray" then return { ok: false, error: L("No se pudo conectar con el servidor.") + " (HTTP " + r.code.ToStr() + ")" }
+    pinId = ""
+    found = CreateObject("roRegex", Chr(34) + "id" + Chr(34) + "\s*:\s*([0-9]+)", "").Match(Str_Of(r.body))
+    if found.Count() > 1 then pinId = found[1]
+    if pinId = "" then pinId = Str_Any(r.json.id)
+    if pinId = "" then return { ok: false, error: L("No se pudo conectar con el servidor.") + " (HTTP " + r.code.ToStr() + ")" }
+    Dbg_Log("plex pin " + pinId + " expires=" + Str_Any(r.json.expiresIn))
+    return { ok: true, deviceCode: pinId, userCode: Str_Of(r.json.code), url: "https://plex.tv/link", interval: 3, expires: ToInt(r.json.expiresIn, 900) }
 end function
 
 function Plex_Poll(pinId as string) as object
     r = Http_Request("GET", "https://plex.tv/api/v2/pins/" + pinId, Plex_Headers(""), invalid, 15000)
-    if r.code = 404 then return { ok: false, status: "failed", error: L("El código venció. Vuelve a intentarlo.") }
+    if r.code = 404
+        Dbg_Log("plex pin " + pinId + " not found")
+        return { ok: false, status: "failed", error: L("El código venció. Vuelve a intentarlo.") }
+    end if
     if type(r.json) <> "roAssociativeArray" then return { ok: true, status: "pending" }
     token = Str_Of(r.json.authToken)
     if token = "" then return { ok: true, status: "pending" }
@@ -138,11 +147,16 @@ function Plex_Image(sv as object, path as string, width as integer, height as in
     return sv.address + "/photo/:/transcode?width=" + width.ToStr() + "&height=" + height.ToStr() + "&minSize=1&upscale=1&url=" + path.EncodeUriComponent() + "&X-Plex-Token=" + Str_Of(sv.token).EncodeUriComponent()
 end function
 
-function Plex_LibraryRow(sv as object, lib as object, limit as integer) as dynamic
-    if limit < 10 then limit = 20
-    r = Plex_Get(sv, "/library/sections/" + lib.id + "/all?sort=addedAt:desc&includeGuids=1&X-Plex-Container-Start=0&X-Plex-Container-Size=" + limit.ToStr(), 20000)
-    out = []
-    for each it in Plex_List(Plex_Mc(r), "Metadata")
+function Plex_LibraryMetas(sv as object, lib as object, limit as integer, recent as boolean) as object
+    res = { metas: [], total: 0, fetched: 0 }
+    sort = "titleSort:asc"
+    if recent then sort = "addedAt:desc"
+    mc = Plex_Mc(Plex_Get(sv, "/library/sections/" + lib.id + "/all?sort=" + sort + "&includeGuids=1&X-Plex-Container-Start=0&X-Plex-Container-Size=" + limit.ToStr(), 30000))
+    list = Plex_List(mc, "Metadata")
+    res.fetched = list.Count()
+    res.total = list.Count()
+    if type(mc) = "roAssociativeArray" and mc.totalSize <> invalid then res.total = ToInt(mc.totalSize, list.Count())
+    for each it in list
         ids = Plex_Ids(it)
         mid = ""
         if Left(ids.imdb, 2) = "tt" then mid = ids.imdb
@@ -152,12 +166,10 @@ function Plex_LibraryRow(sv as object, lib as object, limit as integer) as dynam
             for each g in Plex_List(it, "Genre")
                 genres.Push(Str_Of(g.tag))
             end for
-            meta = { id: mid, type: lib.kind, name: Str_Of(it.title), poster: Plex_Image(sv, Str_Of(it.thumb), 342, 513), background: Plex_Image(sv, Str_Of(it.art), 1280, 720), releaseInfo: Str_Any(it.year), genres: genres, description: Str_OneLine(Str_Of(it.summary)) }
-            out.Push(Catalog_ItemData(meta, lib.kind, ""))
+            res.metas.Push({ id: mid, type: lib.kind, name: Str_Of(it.title), poster: Plex_Image(sv, Str_Of(it.thumb), 342, 513), background: Plex_Image(sv, Str_Of(it.art), 1280, 720), releaseInfo: Str_Any(it.year), genres: genres, description: Str_OneLine(Str_Of(it.summary)) })
         end if
     end for
-    if out.Count() = 0 then return invalid
-    return { key: "srv:" + sv.id + ":" + lib.id, name: lib.name + "  ·  " + sv.name, kind: lib.kind, shape: "poster", items: out }
+    return res
 end function
 
 function Plex_Match(sv as object, lib as object, imdb as string, tmdb as string, title as string) as string
