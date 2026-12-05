@@ -22,7 +22,7 @@ sub execute()
     for each vr in vodRows
         row = Search_Row({ metas: vr.metas }, { kind: vr.kind, addon: "IPTV" })
         if row <> invalid
-            total = total + row.getChildCount()
+            total = total + row.items.Count()
             m.top.row = row
         end if
     end for
@@ -52,7 +52,7 @@ sub execute()
                         parsed = Http_TrimMetas(parsed, limit)
                         row = Search_Row(parsed, jobs[job.index])
                         if row <> invalid
-                            total = total + row.getChildCount()
+                            total = total + row.items.Count()
                             m.top.row = row
                         end if
                     end if
@@ -73,13 +73,12 @@ end sub
 
 function Search_Row(parsed as object, job as object) as dynamic
     if type(parsed.metas) <> "roArray" or parsed.metas.Count() = 0 then return invalid
-    row = CreateObject("roSGNode", "ContentNode")
-    row.title = job.addon + "  ·  " + TypePlural(job.kind)
+    items = []
     for each meta in parsed.metas
         if type(meta) = "roAssociativeArray" and IsStr(meta.id)
-            Content_Item(row, Catalog_ItemData(meta, job.kind, m.pattern))
+            items.Push(Catalog_ItemData(meta, job.kind, m.pattern))
         end if
     end for
-    if row.getChildCount() = 0 then return invalid
-    return row
+    if items.Count() = 0 then return invalid
+    return { title: job.addon + "  ·  " + TypePlural(job.kind), items: items }
 end function

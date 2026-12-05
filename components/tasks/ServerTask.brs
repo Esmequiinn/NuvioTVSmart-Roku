@@ -7,6 +7,7 @@ sub serve()
     if m.global.uiLang = "es" then page = "pkg:/web/index.html"
     if m.global.uiLang = "pt" then page = "pkg:/web/index-pt.html"
     m.html = ReadAsciiFile(page)
+    if App_Lite() then m.html = m.html.Replace("id=" + Chr(34) + "iptvTab" + Chr(34) + " style=" + Chr(34) + "display:none" + Chr(34), "id=" + Chr(34) + "iptvTab" + Chr(34))
     port = CreateObject("roMessagePort")
     addr = CreateObject("roSocketAddress")
     addr.SetPort(8888)
@@ -133,14 +134,10 @@ sub Srv_Route(sock as object, req as object)
         return
     end if
     if req.method = "GET" and req.path = "/log"
-        if Srv_Query(Str_Of(req.query), "clear") = "1" then DeleteFile("tmp:/nuvio_debug.log")
-        txt = ReadAsciiFile("tmp:/nuvio_debug.log")
+        if Srv_Query(Str_Of(req.query), "clear") = "1" then DeleteFile("cachefs:/nuvio_debug.log")
+        txt = ReadAsciiFile("cachefs:/nuvio_debug.log")
         if txt = "" then txt = "-"
         Srv_Send(sock, "200 OK", "text/plain; charset=utf-8", txt)
-        return
-    end if
-    if req.method = "GET" and req.path = "/tsr"
-        Srv_Tsr(sock, Str_Of(req.query))
         return
     end if
     if req.method = "GET" and (req.path = "/" or req.path = "/index.html")
@@ -360,6 +357,7 @@ function Srv_Apply(body as dynamic) as object
         rules = Badge_Compact(raw)
         if rules.Count() = 0 then return Srv_Fail(res, L("No se encontraron badges válidos en ese JSON."))
         St_SaveBadges(St_ActiveProfile().id, rules)
+        St_WriteFile("badgefrom_" + St_ActiveProfile().id, "web")
         res.message = rules.Count().ToStr() + L(" badges importados.")
         res.what = "theme"
     else if act = "clearBadges"
@@ -472,7 +470,6 @@ function Srv_Hls() as string
     h = m.top.hls
     nl = chr(10)
     if type(h) <> "roAssociativeArray" or Str_Of(h.url) = "" then return "#EXTM3U" + nl
-    if Bool_Of(h.proxy, false) and ToInt(h.duration, 0) > 0 then return Ts_Playlist(h, "http://127.0.0.1:8888/tsr?v=" + Str_Any(h.serial))
     size = h.size
     duration = ToInt(h.duration, 0)
     if duration <= 0 then duration = Int(size / 400000)
@@ -497,24 +494,6 @@ function Srv_Hls() as string
     out.Push("#EXT-X-ENDLIST")
     return out.Join(nl) + nl
 end function
-
-sub Srv_Tsr(sock as object, query as string)
-    h = m.top.hls
-    offset = Ts_Long(Srv_Query(query, "o"))
-    length = Ts_Long(Srv_Query(query, "n"))
-    body = invalid
-    if type(h) = "roAssociativeArray" and Bool_Of(h.proxy, false) and length > 0 then body = Ts_Piece(h, offset, length)
-    if body = invalid
-        Srv_Send(sock, "502 Bad Gateway", "text/plain", "")
-        return
-    end if
-    crlf = chr(13) + chr(10)
-    text = "HTTP/1.1 200 OK" + crlf + "Content-Type: video/mp2t" + crlf + "Content-Length: " + body.Count().ToStr() + crlf + "Cache-Control: no-store" + crlf + "Connection: close" + crlf + crlf
-    headBytes = CreateObject("roByteArray")
-    headBytes.FromAsciiString(text)
-    Srv_Write(sock, headBytes)
-    if body.Count() > 0 then Srv_Write(sock, body, 3000)
-end sub
 
 function Srv_Secs(v as float) as string
     ms = Int(v * 1000 + 0.5)
@@ -685,6 +664,7 @@ end sub
 function Srv_Version() as string
     v = App_Version()
     if App_Edition() = "iptv" then v = v + " · IPTV"
+    if App_Lite() then v = v + " · Lite"
     return v
 end function
 
@@ -719,7 +699,9 @@ function Srv_IptvGuide(lst as object, epgs as object, stats as object) as object
         end if
         items.Push(item)
     end for
-    return { urls: urls, items: items, slots: slots, add: Bool_Of(lst.epgAdd, false), listGuides: listed, custom: custom, loaded: known, programs: total, channels: chans }
+    short = false
+    if type(info) = "roAssociativeArray" then short = Bool_Of(info.short, false)
+    return { urls: urls, items: items, slots: slots, add: Bool_Of(lst.epgAdd, false), listGuides: listed, custom: custom, loaded: known, programs: total, channels: chans, short: short }
 end function
 
 function Srv_InList(arr as object, v as string) as boolean

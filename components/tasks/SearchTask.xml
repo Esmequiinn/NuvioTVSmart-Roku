@@ -6,7 +6,7 @@
         <field id="limit" type="integer" />
         <field id="searchable" type="integer" />
         <field id="total" type="integer" />
-        <field id="row" type="node" alwaysNotify="true" />
+        <field id="row" type="assocarray" alwaysNotify="true" />
         <field id="done" type="boolean" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />

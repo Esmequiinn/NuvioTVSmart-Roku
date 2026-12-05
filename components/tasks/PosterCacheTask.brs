@@ -37,6 +37,8 @@ sub execute()
             end if
         end if
     end for
+    slots = m.top.slots
+    if slots < 1 then slots = 3
     active = {}
     index = 0
     clock = CreateObject("roTimespan")
@@ -49,7 +51,7 @@ sub execute()
             m.top.result = map
             return
         end if
-        while index < queue.Count() and active.Count() < 3
+        while index < queue.Count() and active.Count() < slots
             job = queue[index]
             index = index + 1
             xfer = CreateObject("roUrlTransfer")

@@ -21,14 +21,14 @@ sub execute()
         m.top.failed = 0
         m.top.manifests = cache.manifests
         m.top.catalogs = cache.catalogs
-        m.top.early = Home_Build(cache.rows, prefs, true)
+        m.top.early = { rows: cache.rows, cols: true }
     end if
 
     manifestUrls = []
     for each base in addons
         manifestUrls.Push(Addon_Url(base, "/manifest.json"))
     end for
-    raw = Http_FetchHook(manifestUrls, 15000, 0, 8, invalid).data
+    raw = Http_FetchHook(manifestUrls, 15000, 0, Perf_Slots(8), invalid).data
 
     manifests = []
     failed = 0
@@ -138,7 +138,7 @@ sub execute()
         end if
     end for
     hook = Home_OnResult
-    fetched = Http_FetchHook(urls, 30000, prefs.rowSize, 10, hook)
+    fetched = Http_FetchHook(urls, 30000, prefs.rowSize, Perf_Slots(10), hook)
     for i = 0 to visible.Count() - 1
         if m.rowData[i] = invalid then Home_OnResult(i, fetched.data, fetched.diag)
     end for
@@ -280,37 +280,8 @@ sub Home_Early(stalled as boolean)
     if rows.Count() = 0 then return
     m.shownPrefix = prefix
     m.lastShown = m.clock.TotalMilliseconds()
-    m.top.early = Home_Build(rows, m.prefs, false)
+    m.top.early = { rows: rows, cols: false }
 end sub
-
-function Home_Build(rows as object, prefs as object, withCollections as boolean) as object
-    root = CreateObject("roSGNode", "ContentNode")
-    for each cw in Content_ContinueRows()
-        root.appendChild(cw)
-    end for
-    hidden = prefs.hidden
-    if type(hidden) <> "roAssociativeArray" then hidden = {}
-    today = ""
-    if Bool_Of(St_Pref("hideUnreleased"), false) then today = Left(CreateObject("roDateTime").ToISOString(), 10)
-    for each r in rows
-        if type(r) = "roAssociativeArray" and type(r.items) = "roArray" and r.items.Count() > 0 and not hidden.DoesExist(Str_Of(r.key))
-            row = root.createChild("ContentNode")
-            row.title = Str_Glyphs(Str_Of(r.name)).Trim() + "  ·  " + TypePlural(Str_Of(r.kind))
-            if type(prefs.titles) = "roAssociativeArray" and IsStr(prefs.titles[r.key]) then row.title = Str_Glyphs(prefs.titles[r.key]).Trim()
-            row.addFields({ key: Str_Of(r.key), shape: Str_Of(r.shape) })
-            for each item in r.items
-                if today = "" or not Item_Unreleased(item, today) then Content_Item(row, item)
-            end for
-            if row.getChildCount() = 0 then root.removeChild(row)
-        end if
-    end for
-    if withCollections
-        Collections_Rows(root, prefs)
-    else
-        Rows_Sort(root, prefs.order)
-    end if
-    return root
-end function
 
 function Home_Signature(addons as object) as string
     return addons.Join("|") + "#" + ToInt(St_Prefs().rowSize, 0).ToStr() + "#" + Str_Of(St_Pref("customPoster"))
@@ -395,80 +366,6 @@ function Catalog_Shape(metas as object) as string
     return best
 end function
 
-sub Collections_Rows(root as object, prefs as object)
-    cols = St_ReadFile("collections_" + St_ActiveProfile().id)
-    if type(cols) <> "roArray" or cols.Count() = 0 then return
-    hidden = prefs.hidden
-    if type(hidden) <> "roAssociativeArray" then hidden = {}
-    for each col in cols
-        if type(col) = "roAssociativeArray" and type(col.folders) = "roArray" and col.folders.Count() > 0
-            key = "col:" + Str_Of(col.id)
-            if not hidden.DoesExist(key)
-                row = root.createChild("ContentNode")
-                row.title = Str_Glyphs(Str_Of(col.title)).Trim()
-                shape = "square"
-                first = col.folders[0]
-                if type(first) = "roAssociativeArray" and Str_Of(first.shape) <> "" then shape = first.shape
-                row.addFields({ key: key, shape: shape, pinned: Bool_Of(col.pin, false) })
-                for each folder in col.folders
-                    if type(folder) = "roAssociativeArray"
-                        cover = Img_Fix(Str_Of(folder.cover))
-                        if cover = "" then cover = Img_Fix(Str_Of(col.backdrop))
-                        item = Content_Item(row, {
-                            title: Str_Glyphs(Str_Of(folder.title)).Trim()
-                            poster: cover
-                            logo: Img_Fix(Str_Of(folder.logo))
-                            description: ""
-                            kind: "folder"
-                            metaId: "folder:" + Str_Of(col.id) + ":" + Str_Of(folder.id)
-                            videoId: ""
-                            background: Img_Fix(Folder_Back(folder))
-                            metaLine: Str_Of(col.title)
-                            episodeLabel: ""
-                            progress: 0.0
-                        })
-                        item.addFields({ gif: Img_Fix(Str_Of(folder.gif)), heroVideo: Str_Of(folder.video), colTitle: Str_Glyphs(Str_Of(col.title)).Trim(), hideTitle: Bool_Of(folder.hideTitle, false), folder: { title: Str_Of(folder.title), sources: folder.sources, backdrop: Str_Of(folder.backdrop) } })
-                    end if
-                end for
-            end if
-        end if
-    end for
-    Rows_Sort(root, prefs.order)
-end sub
-
-sub Rows_Sort(root as object, order as dynamic)
-    rank = {}
-    if type(order) = "roArray"
-        for i = 0 to order.Count() - 1
-            if IsStr(order[i]) then rank[order[i]] = i
-        end for
-    end if
-    entries = []
-    for i = 0 to root.getChildCount() - 1
-        row = root.getChild(i)
-        r = 100000 + i
-        if row.id = "cw"
-            r = -2
-        else if row.hasField("pinned") and row.pinned
-            r = -1
-        else if row.hasField("key") and rank.DoesExist(row.key)
-            r = rank[row.key]
-        end if
-        entries.Push({ row: row, r: r })
-    end for
-    sorted = []
-    while entries.Count() > 0
-        best = 0
-        for j = 1 to entries.Count() - 1
-            if entries[j].r < entries[best].r then best = j
-        end for
-        sorted.Push(entries[best].row)
-        entries.Delete(best)
-    end while
-    root.removeChildrenIndex(root.getChildCount(), 0)
-    root.appendChildren(sorted)
-end sub
-
 function Folder_GridCols(shape as string) as integer
     if shape = "landscape" then return 4
     if shape = "square" then return 6
@@ -527,6 +424,9 @@ sub Folder_Execute()
             else if provider = "mdblist" and Mdb_Ready(integ)
                 infos.Push({ title: Str_Of(src.title), provider: "mdblist", src: src })
                 urls.Push("")
+            else if provider = "server"
+                infos.Push({ title: Str_Of(src.title), provider: "server", src: src })
+                urls.Push("")
             end if
         end if
     end for
@@ -547,7 +447,7 @@ sub Folder_Execute()
             codes.Push(0)
         end for
         if direct.Count() > 0
-            fetched = Http_FetchHook(direct, 30000, 0, 8, invalid)
+            fetched = Http_FetchHook(direct, 30000, 0, Perf_Slots(8), invalid)
             for j = 0 to index.Count() - 1
                 results[index[j]] = fetched.data[j]
                 codes[index[j]] = fetched.codes[j]
@@ -566,6 +466,8 @@ sub Folder_Execute()
                 metas = Folder_TraktMetas(info.src, results[i], codes[i])
             else if info.provider = "mdblist"
                 metas = Folder_MdbMetas(info.src, integ)
+            else if info.provider = "server"
+                metas = Folder_SrvMetas(info.src)
             end if
             groups = [{ title: Str_Of(info.title), metas: metas }]
             if (Str_Of(info.mode) = "person" or Str_Of(info.mode) = "director") and type(metas) = "roArray"
@@ -584,6 +486,7 @@ sub Folder_Execute()
                     shape = Catalog_Shape(metas)
                     limit = prefs.rowSize
                     if grid then limit = 200
+                    if grid and info.provider = "server" then limit = 1500
                     batch = []
                     for each meta in metas
                         if batch.Count() >= limit then exit for
@@ -615,6 +518,21 @@ sub Folder_Execute()
     m.top.content = root
 end sub
 
+function Folder_SrvMetas(src as object) as dynamic
+    for each sv in Srv_List()
+        if Str_Of(sv.id) = Str_Of(src.sv) and type(sv.libs) = "roArray"
+            for each lib in sv.libs
+                if Str_Of(lib.id) = Str_Of(src.lib)
+                    res = Srv_LibraryMetas(sv, lib, 1500, false)
+                    if res.fetched = 0 then Folder_Fail(Str_Of(sv.name), 0)
+                    return res.metas
+                end if
+            end for
+        end if
+    end for
+    Folder_Fail(Str_Of(src.title), 0)
+    return invalid
+end function
 
 function Folder_TmdbUrl(src as object, key as string, lang as string) as dynamic
     api = "https://api.themoviedb.org/3"
@@ -898,11 +816,6 @@ function Folder_MdbMetas(src as object, integ as object) as object
         end for
     end for
     return out
-end function
-
-function Folder_Back(folder as object) as string
-    if Str_Of(folder.backdrop) <> "" then return folder.backdrop
-    return Str_Of(folder.cover)
 end function
 
 function Disc_Filter(cat as object) as string

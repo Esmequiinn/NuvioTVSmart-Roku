@@ -18,7 +18,6 @@
     <script type="text/brightscript" uri="pkg:/components/Streams.brs" />
     <script type="text/brightscript" uri="pkg:/components/Account.brs" />
     <script type="text/brightscript" uri="pkg:/components/Hlsp.brs" />
-    <script type="text/brightscript" uri="pkg:/components/TsRange.brs" />
     <script type="text/brightscript" uri="pkg:/components/IptvLists.brs" />
     <script type="text/brightscript" uri="pkg:/components/IptvPrefs.brs" />
     <script type="text/brightscript" uri="pkg:/components/Iptv.brs" />
