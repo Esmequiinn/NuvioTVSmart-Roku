@@ -4,6 +4,43 @@ All notable changes to Nuvio TV for Roku are listed here. This changelog only co
 
 **English** · [Español](CHANGELOG.es.md)
 
+## [0.2.0] - 2026-11-30
+
+### Added
+- **IPTV Lite edition** (a third, optional zip: `NuvioTV-Roku-<version>-IPTV-Lite.zip`), for people with very big IPTV accounts (thousands of channels) whose Roku freezes or closes the channel. The regular IPTV edition stays the same; everything below only applies to Lite:
+  - The guide of Xtream accounts loads channel by channel from your provider while you browse (only the channels on screen), instead of downloading the whole guide, which for big accounts can weigh hundreds of MB and fill the Roku's memory. Other guides are limited to 40 MB and to what the Roku's free memory can hold.
+  - Channels, the guide and the IPTV movies are prepared in small steps with short pauses, so the screen keeps responding, and the guide and movies wait until the channels are on screen.
+  - Movies and series from M3U playlists and Xtream accounts still load and play. It keeps up to 6,000, and a movie group is only skipped if it's so big it would fill the Roku's memory.
+  - Always uses the Light performance mode and doesn't show the channel rows on the home screen, so Live TV only loads when you open it.
+  - It keeps your saved channel list if the movies didn't finish loading, stops an older load if the channels start loading twice, deletes guide files left behind by a crash, always shows the **Live TV** tab on the phone page, and writes each loading step to the log.
+  - Install only one of the zips.
+- **Jellyfin, Emby and Plex libraries**: the home rows of your server now end with **See all** when the library has more titles, and **Library** has a new **Your servers** row. Both open the whole library in a grid, sorted A to Z. Before, you only saw the newest titles of each library, as many as fit in one row. Thanks to nfg177 and Retro-Modded for reporting it.
+- **Share an IPTV list with the profiles you choose**: in **Settings → Live TV**, open your list and pick **Share with profiles**. You can tick each profile one by one instead of sharing it with all of them. Lists you had already shared stay shared with everyone until you change them.
+- **Settings → Advanced → Performance mode** (Automatic, Light, Normal). Light downloads fewer things at once and prepares fewer posters ahead of time, for slower Rokus; picture and video quality stay the same. Automatic turns it on by itself on older Rokus or if the screen gets stuck several times.
+
+### Fixed
+- **The channel felt slow and could close by itself about 40 seconds after picking a profile.** Every time the home rows changed (like Continue Watching updating), the channel loaded the whole home again, over and over, until the Roku closed it. Now the home loads once. Thanks to **@Tvpstone** for finding it (PR #42).
+- **Trakt, Simkl and MDBList are now separate for each profile.** Connecting one of them in a profile connected it in every profile, so what other people watched on the Roku went to your account. Now each profile has its own connections. When you update, the accounts you already had stay in the main profile (the one linked to your Nuvio account, or the first one); the other profiles start without them and can connect their own. MDBList, TMDB and debrid keys also come from each profile's own Nuvio account settings, like in Nuvio TV; the TMDB and debrid keys you already had are copied to every profile. Trakt and Simkl can't come from the account because Nuvio TV keeps them only on each device, so each profile connects them once on the Roku.
+- **Removing from Continue Watching** also removes it from your Nuvio account now, so it doesn't come back on the Roku or show up in the other Nuvio apps. If the Roku was offline it tries again on the next sync. Suggested next episodes you dismiss are only hidden on this Roku, because Nuvio keeps those per device too.
+- **Links that redirect to an HLS video** (the link doesn't end in .m3u8) now open again: the channel checks what's behind the link and, if the video pieces are disguised, plays them through the same fix it already used for direct HLS links.
+- **More like this**: the posters had dark corners painted over them to look rounded, which showed on top of the page background. Now they're really rounded, like the other posters.
+- **Fusion badges from your Nuvio account** load more reliably: the channel now reads the badge pack you marked as active (not just the first one), understands the older way Nuvio saved them, and no longer erases badges you imported from your phone when your account has none.
+- **Plex**: linking could fail right away with "The code expired" even after plex.tv/link said the device was activated. Plex's link codes now have ids too big for the number type the channel was reading them with, so it was asking Plex for the wrong code. The id is now read exactly as Plex sends it.
+- **Search**: you can now type long titles. The search box stopped at 25 letters, so something like "una navidad con dennis el travieso" got cut off.
+- **IPTV edition**: loading your playlists, guide and IPTV movies in the background now gives the screen more room, so moving around the channel shouldn't lock up for a few seconds while they load.
+
+### Changed
+- **The app froze for 15 to 40 seconds right after the home screen was rebuilt** (after closing Settings, leaving the player, syncing or connecting an account, even while you were in Live TV). The first rows of the home screen were being handed to the screen while the part that loads catalogs was still busy, so every poster had to wait for it. Now those rows are built by the screen itself, and search results too, so nothing waits.
+- **Moving through Settings is much faster.** Every time you moved between sections, the channel copied all the settings again, which on some Rokus made it freeze while going down the list. Turning options on and off is also faster. When you hold up or down on the section list, the options of each section are only drawn once you stop, so it no longer piles up and gets stuck.
+- **Connecting Trakt, Simkl, MDBList, TorBox or Plex while the channel was syncing with Nuvio** could leave the code screen stuck and the sync half done. Now each one runs on its own.
+- **Syncing with Nuvio only once when the channel opens.** It was syncing all profiles twice in a row (once when opening and again when choosing the profile), which loaded the Roku twice and rebuilt the home screen twice.
+- Less work on the screen while a video plays and when you close the player.
+- **Saved posters**: the channel now prepares only the posters near the rows you're on, and downloads fewer at the same time so catalogs and the guide load first. If a saved image was removed, it loads it from the internet again instead of showing it blank.
+- **IPTV edition with big playlists**: when the channels finished loading, the whole app froze for many seconds (about 18 seconds on a Streaming Stick 4K), right after the home screen showed up or when going into Live TV. The channel list now reaches the screen in a much lighter form and groups are counted while loading, so it no longer locks up. The saved copy of your channels is also much lighter, so opening Live TV again is faster, and very big guides from Xtream providers stop downloading at a safe size instead of filling the Roku.
+- **IPTV edition**: the favorite and recent channel rows on the home screen are only rebuilt when something in them changed, instead of every time channels or the guide finish loading (each rebuild could freeze the home screen for 1 to 3 seconds).
+- **IPTV edition**: guide files of profiles you deleted are removed, and the guide only passes the shows that are still useful, so the channel list moves lighter.
+- The log at `http://ROKU_IP:8888/log` is now kept when the channel closes or restarts by itself, so you can open it right after a crash. Each session starts with your Roku model, Roku OS and free memory, it writes down each step of loading IPTV channels and the guide, when the screen gets stuck it says which part of the app was running, and it also writes down when the screen gets stuck for more than 2 seconds and what you had just done, so freezes can be tracked down.
+
 ## [0.1.9] - 2026-11-23
 
 ### Added
