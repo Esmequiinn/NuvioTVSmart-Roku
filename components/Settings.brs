@@ -895,6 +895,7 @@ sub startLogin(service as string)
         showBusy(L("Preparando el inicio de sesión..."))
     end if
     m.loginTask = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(m.loginTask)
     m.loginTask.mode = mode
     m.loginTask.observeField("result", "onLoginStarted")
     m.loginTask.control = "RUN"
@@ -962,6 +963,7 @@ sub onLoginTimer()
     if m.login.service = "torbox" then mode = "debTbPoll"
     if m.login.service = "plex" then mode = "plexPoll"
     m.loginPoll = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(m.loginPoll)
     m.loginPoll.mode = mode
     m.loginPoll.params = { code: m.login.code, nonce: m.login.nonce, anon: m.login.anon, deviceCode: m.login.deviceCode, userCode: m.login.userCode }
     m.loginPoll.observeField("result", "onLoginPolled")
@@ -988,6 +990,7 @@ sub onLoginPolled(event as object)
         m.loginTimer.control = "stop"
         if Bool_Of(m.login.dialog, false) then m.trackAuth.status = L("Buscando tus servidores de Plex...")
         m.loginPoll = CreateObject("roSGNode", "AccountTask")
+        St_ObserveTask(m.loginPoll)
         m.loginPoll.mode = "plexLink"
         m.loginPoll.params = { token: Str_Of(r.token) }
         m.loginPoll.observeField("result", "onLoginPolled")
@@ -1060,6 +1063,7 @@ end sub
 
 sub runNuvioSync()
     m.accountTask = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(m.accountTask)
     m.accountTask.mode = "nuvioSync"
     m.accountTask.observeField("result", "onNuvioSynced")
     m.accountTask.control = "RUN"
@@ -1069,6 +1073,7 @@ sub onNuvioSynced(event as object)
     m.lastAct = "onNuvioSynced"
     task = event.getRoSGNode()
     if m.accountTask = invalid or not task.isSameNode(m.accountTask) then return
+    St_ApplyTaskChanges(task)
     m.accountTask = invalid
     Sync_Handle(task)
     if Bool_Of(m.pendingSync, false)

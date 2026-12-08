@@ -1,5 +1,4 @@
 sub init()
-    St_Migrate()
     m.top.backgroundColor = "0x0C0C0FFF"
     m.top.backgroundUri = ""
     m.hero = m.top.findNode("hero")
@@ -102,7 +101,9 @@ sub init()
 
     m.global.addFields({ accent: "0x7C4DFFFF" })
     m.global.addField("focusCard", "node", true)
-    m.global.addFields({ expandShift: 0.0, expandIndex: -1, syncDirty: 0, corners: "auto", uiAct: "", iptvGen: 0 })
+    m.global.addFields({ expandShift: 0.0, expandIndex: -1, syncDirty: 0, corners: "auto", uiAct: "", iptvGen: 0, storeIndexReady: false })
+    m.global.addField("storeFiles", "assocarray", false)
+    m.global.storeFiles = {}
     Mask_Global()
     m.global.observeField("syncDirty", "onSyncDirty")
     m.global.addField("activity", "boolean", true)
@@ -110,6 +111,11 @@ sub init()
     m.global.addField("trackPush", "integer", false)
     m.global.observeField("trackPush", "onTrackPush")
     m.global.addField("stVerBig", "integer", false)
+    m.storeIndexTask = CreateObject("roSGNode", "StoreIndexTask")
+    St_ObserveTask(m.storeIndexTask)
+    m.storeIndexTask.observeField("result", "onStoreIndexDone")
+    m.top.appendChild(m.storeIndexTask)
+    m.storeIndexTask.control = "RUN"
     m.global.addField("gifUrl", "string", false)
     m.global.addField("gifCard", "node", true)
     m.global.observeField("gifCard", "onGifCard")
@@ -212,6 +218,30 @@ sub init()
     Log_Start()
 end sub
 
+sub onStoreIndexDone(event as object)
+    task = event.getRoSGNode()
+    if m.storeIndexTask = invalid or not task.isSameNode(m.storeIndexTask) then return
+    result = task.result
+    files = {}
+    if type(result) = "roAssociativeArray" and type(result.files) = "roAssociativeArray" then files.Append(result.files)
+    if type(m.global.storeFiles) = "roAssociativeArray" then files.Append(m.global.storeFiles)
+    m.global.storeFiles = files
+    m.global.storeIndexReady = true
+    if type(result) <> "roAssociativeArray"
+        Dbg_Log("store index result missing")
+    else if Str_Of(result.error) <> ""
+        Dbg_Log("store index failed " + Str_Of(result.error))
+    end if
+    St_ApplyTaskChanges(task)
+    St_Bump()
+    St_Bump("reg_progress_")
+    Mask_Global()
+    applyTheme()
+    task.unobserveField("result")
+    m.top.removeChild(task)
+    m.storeIndexTask = invalid
+end sub
+
 sub Log_Start()
     dev = CreateObject("roDeviceInfo")
     os = dev.GetOSVersion()
@@ -237,6 +267,7 @@ sub onPushTimer()
         return
     end if
     m.pushTask = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(m.pushTask)
     m.pushTask.mode = "nuvioPush"
     m.pushTask.observeField("result", "onPushDone")
     m.pushTask.control = "RUN"
@@ -249,6 +280,7 @@ end sub
 
 sub startServer()
     m.server = CreateObject("roSGNode", "ServerTask")
+    St_ObserveTask(m.server)
     m.server.observeField("changed", "onServerChanged")
     m.server.observeField("state", "onServerState")
     if m.serverNames <> invalid then m.server.addonNames = m.serverNames
@@ -376,6 +408,7 @@ sub onPinEntered()
     if m.pinProfile = invalid or m.pinPad.pin = "" then return
     m.pinPad.working = true
     m.pinTask = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(m.pinTask)
     m.pinTask.mode = "verifyPin"
     m.pinTask.params = { remote: ToInt(m.pinProfile.remote, 0), pin: m.pinPad.pin }
     m.pinTask.observeField("result", "onPinVerified")
@@ -448,6 +481,7 @@ sub loadHome()
         m.catalogTask.control = "STOP"
     end if
     m.catalogTask = CreateObject("roSGNode", "CatalogTask")
+    St_ObserveTask(m.catalogTask)
     m.catalogTask.observeField("early", "onCatalogsEarly")
     m.catalogTask.observeField("content", "onCatalogsLoaded")
     m.catalogTask.control = "RUN"
@@ -518,6 +552,7 @@ end sub
 sub onCatalogsLoaded_Run(event as object)
     task = event.getRoSGNode()
     if m.catalogTask = invalid or not task.isSameNode(m.catalogTask) then return
+    St_ApplyTaskChanges(task)
     task.unobserveField("content")
     task.unobserveField("early")
     Home_TakeTask(task)
@@ -1065,6 +1100,7 @@ end sub
 sub onTrackPushRun()
     m.lastAct = "onTrackPushRun"
     task = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(task)
     task.mode = "watchPush"
     task.control = "RUN"
     m.trackPushTask = task
@@ -1089,6 +1125,7 @@ sub Folder_Load(title as string, folder as object)
     showBusy(L("Cargando..."))
     m.folderTitle = title
     task = CreateObject("roSGNode", "CatalogTask")
+    St_ObserveTask(task)
     task.baseManifests = m.manifests
     task.folder = folder
     task.observeField("content", "onFolderLoaded")
@@ -1100,6 +1137,7 @@ sub onFolderLoaded(event as object)
     m.lastAct = "onFolderLoaded"
     task = event.getRoSGNode()
     if m.folderTask = invalid or not task.isSameNode(m.folderTask) then return
+    St_ApplyTaskChanges(task)
     task.unobserveField("content")
     m.folderTask = invalid
     hideBusy()
@@ -1339,6 +1377,7 @@ end sub
 
 sub onServerChanged()
     m.lastAct = "onServerChanged"
+    if m.server <> invalid then St_ApplyTaskChanges(m.server)
     what = m.server.changed
     if what = "search"
         if m.player.visible then return
@@ -1645,6 +1684,7 @@ sub startCardTrailer(item as object, meta as dynamic)
     imdb = ""
     if Left(item.metaId, 2) = "tt" then imdb = item.metaId.Split(":")[0]
     task = CreateObject("roSGNode", "TrailerTask")
+    St_ObserveTask(task)
     if meta <> invalid
         if Str_Of(meta.imdb) <> "" then imdb = meta.imdb
         task.localYt = meta.trailerLocal
@@ -1812,6 +1852,7 @@ sub onProgressTimer()
     integ = St_Integrations()
     if integ.nuvioAccess = "" and Track_CwSource(integ) = "" and Track_LibSource(integ) = "" then return
     m.progressTask = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(m.progressTask)
     m.progressTask.mode = "nuvioProgress"
     m.progressTask.observeField("result", "onProgressRefreshed")
     m.progressTask.control = "RUN"

@@ -72,6 +72,7 @@ sub St_Remove(key as string)
             fs.Delete(path)
         end if
     end for
+    St_FileIndexSet("reg_" + key, "")
     St_Bump("reg_" + key)
     sec = St_Section()
     if sec.Exists(key)
@@ -357,7 +358,9 @@ sub St_MarkDirty(kind as string)
     if type(d) <> "roAssociativeArray" then d = {}
     d[kind] = true
     St_Set("syncdirty_" + pid, d)
-    if m.global <> invalid
+    if St_IsTask()
+        St_TaskSignal("storeDirtyCount")
+    else if m.global <> invalid
         if m.global.hasField("syncDirty") then m.global.syncDirty = m.global.syncDirty + 1
     end if
 end sub
@@ -638,7 +641,11 @@ sub St_SetWatched(items as object, watched as boolean, manual = true as boolean)
             tops.Shift()
         end while
         St_WriteFile("trackops_" + pid, tops)
-        if m.global <> invalid and m.global.hasField("trackPush") then m.global.trackPush = m.global.trackPush + 1
+        if St_IsTask()
+            St_TaskSignal("trackPushCount")
+        else if m.global <> invalid and m.global.hasField("trackPush")
+            m.global.trackPush = m.global.trackPush + 1
+        end if
     end if
     while ops.Count() > 400
         ops.Shift()
@@ -745,7 +752,12 @@ end function
 
 function Tmdb_DefaultLang() as string
     ui = ""
-    if m.global <> invalid and m.global.hasField("uiLang") then ui = Str_Of(m.global.uiLang)
+    if St_IsTask()
+        settings = St_Settings()
+        ui = Str_Of(settings.uiLang)
+    else if m.global <> invalid and m.global.hasField("uiLang")
+        ui = Str_Of(m.global.uiLang)
+    end if
     if ui = "" or ui = "auto" then ui = LCase(Left(CreateObject("roDeviceInfo").GetCurrentLocale(), 2))
     map = { es: "es-MX", en: "en-US", pt: "pt-BR", fr: "fr-FR", de: "de-DE", it: "it-IT", nl: "nl-NL", pl: "pl-PL", tr: "tr-TR", ro: "ro-RO", cs: "cs-CZ", hu: "hu-HU" }
     if map.DoesExist(ui) then return map[ui]
@@ -1068,11 +1080,19 @@ function St_Fs() as dynamic
     if m.stFsTried = true then return m.stFs
     m.stFsTried = true
     m.stFs = invalid
-    task = m.top = invalid
-    if not task then task = m.top.isSubtype("Task")
-    if task then m.stFs = CreateObject("roFileSystem")
+    if St_IsTask() then m.stFs = CreateObject("roFileSystem")
     return m.stFs
 end function
+
+function St_IsTask() as boolean
+    if m.top = invalid then return false
+    return m.top.isSubtype("Task")
+end function
+
+sub St_TaskSignal(name as string)
+    if not St_IsTask() or not m.top.hasField(name) then return
+    m.top.setField(name, ToInt(m.top.getField(name), 0) + 1)
+end sub
 
 function St_VerField(name as string) as string
     for each prefix in ["reg_library_", "reg_progress_", "reg_libops_"]
@@ -1082,14 +1102,95 @@ function St_VerField(name as string) as string
 end function
 
 function St_Ver(field = "stVer" as string) as integer
+    if St_IsTask()
+        if m.stTaskVersions = invalid then m.stTaskVersions = {}
+        if not m.stTaskVersions.DoesExist(field) then m.stTaskVersions[field] = 0
+        return m.stTaskVersions[field]
+    end if
     if m.global = invalid or not m.global.hasField(field) then return -1
     return m.global.getField(field)
 end function
 
 sub St_Bump(name = "" as string)
     field = St_VerField(name)
+    if St_IsTask()
+        if m.stTaskVersions = invalid then m.stTaskVersions = {}
+        ver = St_Ver(field) + 1
+        m.stTaskVersions[field] = ver
+        if field = "stVerBig"
+            St_TaskSignal("storeVersionBig")
+        else
+            St_TaskSignal("storeVersionSmall")
+        end if
+        return
+    end if
     if m.global = invalid or not m.global.hasField(field) then return
     m.global.setField(field, m.global.getField(field) + 1)
+end sub
+
+sub St_ObserveTask(task as object)
+    task.observeField("storeVersionSmall", "St_ApplyTaskChangesEvent")
+    task.observeField("storeVersionBig", "St_ApplyTaskChangesEvent")
+    task.observeField("storeDirtyCount", "St_ApplyTaskChangesEvent")
+    task.observeField("trackPushCount", "St_ApplyTaskChangesEvent")
+    task.observeField("storeFiles", "St_ApplyTaskChangesEvent")
+end sub
+
+sub St_ApplyTaskChangesEvent(event as object)
+    St_ApplyTaskChanges(event.getRoSGNode())
+end sub
+
+sub St_ApplyTaskChanges(task as object)
+    if task = invalid then return
+    if task.storeVersionSmall > task.storeVersionSmallApplied
+        St_Bump()
+        task.storeVersionSmallApplied = task.storeVersionSmall
+    end if
+    if task.storeVersionBig > task.storeVersionBigApplied
+        St_Bump("reg_progress_")
+        task.storeVersionBigApplied = task.storeVersionBig
+    end if
+    if task.storeDirtyCount > task.storeDirtyCountApplied
+        if m.global <> invalid and m.global.hasField("syncDirty") then m.global.syncDirty = m.global.syncDirty + 1
+        task.storeDirtyCountApplied = task.storeDirtyCount
+    end if
+    if task.trackPushCount > task.trackPushCountApplied
+        if m.global <> invalid and m.global.hasField("trackPush") then m.global.trackPush = m.global.trackPush + 1
+        task.trackPushCountApplied = task.trackPushCount
+    end if
+    if type(task.storeFiles) = "roAssociativeArray" and m.global <> invalid and m.global.hasField("storeFiles")
+        files = {}
+        if type(m.global.storeFiles) = "roAssociativeArray" then files.Append(m.global.storeFiles)
+        for each name in task.storeFiles
+            path = Str_Of(task.storeFiles[name])
+            if path = ""
+                if files.DoesExist(name) then files.Delete(name)
+            else
+                files[name] = path
+            end if
+        end for
+        m.global.storeFiles = files
+    end if
+end sub
+
+sub St_FileIndexSet(name as string, path as string)
+    if St_IsTask()
+        if not m.top.hasField("storeFiles") then return
+        files = {}
+        if type(m.top.storeFiles) = "roAssociativeArray" then files.Append(m.top.storeFiles)
+        files[name] = path
+        m.top.storeFiles = files
+        return
+    end if
+    if m.global = invalid or not m.global.hasField("storeFiles") then return
+    files = {}
+    if type(m.global.storeFiles) = "roAssociativeArray" then files.Append(m.global.storeFiles)
+    if path = ""
+        if files.DoesExist(name) then files.Delete(name)
+    else
+        files[name] = path
+    end if
+    m.global.storeFiles = files
 end sub
 
 function St_Memo(key as string) as dynamic
@@ -1116,17 +1217,19 @@ function St_ReadFile(name as string) as dynamic
     end if
     fs = St_Fs()
     found = invalid
-    for each path in St_FilePaths(name)
-        if found = invalid
-            text = ""
-            if fs = invalid
-                text = ReadAsciiFile(path)
-            else if fs.Exists(path)
-                text = ReadAsciiFile(path)
-            end if
-            if text <> "" then found = ParseJson(text)
+    if not St_IsTask()
+        if m.global <> invalid and m.global.hasField("storeIndexReady") and m.global.storeIndexReady and type(m.global.storeFiles) = "roAssociativeArray" and m.global.storeFiles.DoesExist(name)
+            path = Str_Of(m.global.storeFiles[name])
+            if path <> "" then found = ParseJson(ReadAsciiFile(path))
         end if
-    end for
+    else if fs <> invalid
+        for each path in St_FilePaths(name)
+            if found = invalid and fs.Exists(path)
+                text = ReadAsciiFile(path)
+                if text <> "" then found = ParseJson(text)
+            end if
+        end for
+    end if
     if ver >= 0 then m.stCache[name] = { ver: ver, val: found }
     return found
 end function
@@ -1141,17 +1244,21 @@ sub St_WriteFileRun(name as string, value as dynamic)
     text = FormatJson(value)
     fs = St_Fs()
     done = false
+    savedPath = ""
     for each path in St_FilePaths(name)
         if not done and WriteAsciiFile(path, text)
-            if ReadAsciiFile(path) = text
+            if fs = invalid
                 done = true
-            else if fs <> invalid and fs.Exists(path)
-                fs.Delete(path)
+                savedPath = path
+            else if fs.Exists(path)
+                done = true
+                savedPath = path
             end if
         else if fs <> invalid and fs.Exists(path)
             fs.Delete(path)
         end if
     end for
+    if done then St_FileIndexSet(name, savedPath)
     St_Bump(name)
 end sub
 
@@ -1308,6 +1415,7 @@ sub St_ClearBadges(pid as string)
             fs.Delete(path)
         end if
     end for
+    St_FileIndexSet("badges_" + pid, "")
     St_Bump()
 end sub
 
@@ -1333,6 +1441,7 @@ sub St_SetProfileColor(pid as string, hex as string)
 end sub
 
 sub Mask_Global()
+    if St_IsTask() then return
     mode = Str_Of(St_Settings()["corners"])
     if mode = "" then mode = "auto"
     m.global.corners = mode

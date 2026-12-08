@@ -8,6 +8,15 @@
         <field id="tag" type="string" />
         <field id="kind" type="string" />
         <field id="result" type="assocarray" />
+        <field id="storeVersionSmall" type="integer" value="0" alwaysNotify="true" />
+        <field id="storeVersionSmallApplied" type="integer" value="0" />
+        <field id="storeVersionBig" type="integer" value="0" alwaysNotify="true" />
+        <field id="storeVersionBigApplied" type="integer" value="0" />
+        <field id="storeDirtyCount" type="integer" value="0" alwaysNotify="true" />
+        <field id="storeDirtyCountApplied" type="integer" value="0" />
+        <field id="trackPushCount" type="integer" value="0" alwaysNotify="true" />
+        <field id="trackPushCountApplied" type="integer" value="0" />
+        <field id="storeFiles" type="assocarray" alwaysNotify="true" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
     <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
