@@ -1865,7 +1865,12 @@ sub saveProgress_Run()
     total = Int(video.duration)
     m.lastSaved = current
     if Bool_Of(m.ctx.cloud, false)
-        Cloud_SaveSpot(Str_Of(m.ctx.videoId), current, total)
+        Progress_SaveAsync({
+            mode: "cloud"
+            videoId: Str_Of(m.ctx.videoId)
+            position: current
+            duration: total
+        })
         return
     end if
     if not m.prefs.continueWatching or current < 10 then return
@@ -1877,19 +1882,46 @@ sub saveProgress_Run()
         NextUp_Save()
         return
     end if
-    St_SaveProgress({
-        metaId: m.ctx.metaId
-        videoId: m.ctx.videoId
-        kind: m.ctx.kind
-        title: m.ctx.title
-        poster: m.ctx.poster
-        background: m.ctx.background
-        episode: m.ctx.episodeLabel
-        thumb: progressThumb()
-        altIds: m.ctx.videoIds
-        position: current
-        duration: total
+    Progress_SaveAsync({
+        mode: "local"
+        entry: {
+            metaId: m.ctx.metaId
+            videoId: m.ctx.videoId
+            kind: m.ctx.kind
+            title: m.ctx.title
+            poster: m.ctx.poster
+            background: m.ctx.background
+            episode: m.ctx.episodeLabel
+            thumb: progressThumb()
+            altIds: m.ctx.videoIds
+            position: current
+            duration: total
+        }
     })
+end sub
+
+sub Progress_SaveAsync(request as object)
+    if m.progressSaveTask <> invalid
+        m.progressSavePending = request
+        return
+    end if
+    task = CreateObject("roSGNode", "ProgressSaveTask")
+    task.request = request
+    task.observeField("result", "onProgressSaveDone")
+    m.top.appendChild(task)
+    m.progressSaveTask = task
+    task.control = "RUN"
+end sub
+
+sub onProgressSaveDone(event as object)
+    task = event.getRoSGNode()
+    if m.progressSaveTask = invalid or not task.isSameNode(m.progressSaveTask) then return
+    task.unobserveField("result")
+    m.top.removeChild(task)
+    m.progressSaveTask = invalid
+    pending = m.progressSavePending
+    m.progressSavePending = invalid
+    if pending <> invalid then Progress_SaveAsync(pending)
 end sub
 
 sub NextUp_Save()

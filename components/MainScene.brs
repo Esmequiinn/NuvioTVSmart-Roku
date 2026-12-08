@@ -83,6 +83,8 @@ sub init()
     m.needsReload = false
     m.busy = false
     m.lastSaved = 0
+    m.progressSaveTask = invalid
+    m.progressSavePending = invalid
     m.kbKind = ""
     m.kbData = {}
     m.lastQuery = ""
@@ -696,10 +698,16 @@ sub Home_Show(content as object)
 end sub
 
 sub Home_Show_Run(content as object)
+    pt = CreateObject("roTimespan")
     Poster_Localize(content)
+    Perf_Log("Home_Show.Poster_Localize", pt)
+    pt = CreateObject("roTimespan")
     content = Home_Decorate(content)
+    Perf_Log("Home_Show.Home_Decorate", pt)
+    pt = CreateObject("roTimespan")
     Home_KeepCw(content)
     Live_HomeInsert(content)
+    Perf_Log("Home_Show.InsertRows", pt)
     m.skeleton.visible = false
     m.emptyState.visible = false
     old = m.homeRows.content

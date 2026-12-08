@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="ProgressSaveTask" extends="Task">
+    <interface>
+        <field id="request" type="assocarray" />
+        <field id="result" type="boolean" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Store.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CloudUi.brs" />
+    <script type="text/brightscript" uri="pkg:/components/tasks/ProgressSaveTask.brs" />
+</component>
