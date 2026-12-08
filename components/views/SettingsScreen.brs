@@ -493,12 +493,5 @@ sub showError(e as object)
 end sub
 
 sub Set_Log(text as string)
-    try
-        clock = CreateObject("roDateTime")
-        clock.ToLocalTime()
-        ba = CreateObject("roByteArray")
-        ba.FromAsciiString(Right("0" + clock.GetHours().ToStr(), 2) + ":" + Right("0" + clock.GetMinutes().ToStr(), 2) + ":" + Right("0" + clock.GetSeconds().ToStr(), 2) + " " + text + Chr(10))
-        ba.AppendFile("cachefs:/nuvio_debug.log")
-    catch e
-    end try
+    Dbg_Log(text)
 end sub
