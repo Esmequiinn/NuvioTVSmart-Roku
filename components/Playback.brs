@@ -622,6 +622,7 @@ end function
 sub setVideo(primary as string, ids as object)
     m.ctx.nextUpSaved = false
     m.ctx.watchedSaved = false
+    m.ctx.progressFinished = false
     all = [primary]
     for each id in ids
         all.Push(id)
@@ -1523,6 +1524,7 @@ sub Player_Event()
         closePlayer(false)
         showMessage(L("Error del reproductor"), Str_Of(ev.message))
     else if kind = "control"
+        Progress_OnControl(ToInt(ev.position, 0))
         Party_Publish(Bool_Of(ev.paused, false), 0.0 + ev.position)
     else if kind = "party"
         Party_Menu()
@@ -1604,9 +1606,7 @@ sub Player_Event()
             Play_Fail(position, playbackFailureText(L("la conexión se cortó")))
         end if
     else if kind = "finished"
-        St_RemoveProgress(m.ctx.metaId)
-        Watched_Finish()
-        NextUp_Save()
+        Progress_Finish()
         scrobble("stop")
         m.scrobbleState = ""
         nxt = nextEpisode()
@@ -1855,54 +1855,172 @@ sub saveProgress()
 end sub
 
 sub saveProgress_Run()
+    if Bool_Of(m.ctx.progressFinished, false) then return
     video = m.playerVideo
     current = Int(video.position)
     total = Int(video.duration)
     m.lastSaved = current
     if Bool_Of(m.ctx.cloud, false)
-        Cloud_SaveSpot(Str_Of(m.ctx.videoId), current, total)
+        Progress_SaveAsync({
+            mode: "cloud"
+            videoId: Str_Of(m.ctx.videoId)
+            position: current
+            duration: total
+        })
         return
     end if
     if not m.prefs.continueWatching or current < 10 then return
     kind = LCase(Str_Of(m.ctx.kind))
     if kind = "tv" or kind = "channel" or kind = "channels" or kind = "events" or kind = "live" then return
     if total > 0 and current > total * 0.95
-        St_RemoveProgress(m.ctx.metaId)
-        Watched_Finish()
-        NextUp_Save()
+        Progress_Finish()
         return
     end if
-    St_SaveProgress({
-        metaId: m.ctx.metaId
-        videoId: m.ctx.videoId
-        kind: m.ctx.kind
-        title: m.ctx.title
-        poster: m.ctx.poster
-        background: m.ctx.background
-        episode: m.ctx.episodeLabel
-        thumb: progressThumb()
-        altIds: m.ctx.videoIds
-        position: current
-        duration: total
+    Progress_SaveAsync({
+        mode: "local"
+        entry: {
+            metaId: m.ctx.metaId
+            videoId: m.ctx.videoId
+            kind: m.ctx.kind
+            title: m.ctx.title
+            poster: m.ctx.poster
+            background: m.ctx.background
+            episode: m.ctx.episodeLabel
+            thumb: progressThumb()
+            altIds: m.ctx.videoIds
+            position: current
+            duration: total
+        }
     })
 end sub
 
-sub NextUp_Save()
-    if Bool_Of(m.ctx.nextUpSaved, false) or not isSeries() then return
-    if not m.prefs.continueWatching then return
+sub Progress_Finish()
+    if Bool_Of(m.ctx.progressFinished, false) then return
+    Watched_Finish()
+    nextEntry = NextUp_Entry()
+    m.ctx.progressFinished = true
+    m.ctx.progressFinishPosition = Int(m.playerVideo.position)
+    if Bool_Of(m.ctx.cloud, false)
+        Progress_SaveAsync({
+            mode: "cloud"
+            videoId: Str_Of(m.ctx.videoId)
+            position: 0
+            duration: 0
+        })
+    end if
+    Progress_SaveAsync({
+        mode: "finish"
+        metaId: m.ctx.metaId
+        nextEntry: nextEntry
+    })
+end sub
+
+sub Progress_OnControl(position as integer)
+    if not Bool_Of(m.ctx.progressFinished, false) then return
+    duration = ToInt(m.playerVideo.duration, 0)
+    if duration <= 0 or position >= duration * 0.95 then return
+    if position >= ToInt(m.ctx.progressFinishPosition, 0) - 10 then return
+    m.ctx.progressFinished = false
+    m.ctx.nextUpSaved = false
+end sub
+
+sub Progress_SaveAsync(request as object)
+    if request.profileId = invalid then request.profileId = St_ActiveProfile().id
+    if m.progressSaveTask <> invalid
+        m.progressSaveQueue.Push(request)
+        return
+    end if
+    if request.mode = "finish"
+        Progress_ApplyFinish(request)
+        if m.progressSaveQueue.Count() > 0 then Progress_SaveAsync(m.progressSaveQueue.Shift())
+        return
+    end if
+    task = CreateObject("roSGNode", "ProgressSaveTask")
+    if task = invalid
+        Dbg_Log("Unable to create progress save task")
+        if m.progressSaveQueue.Count() > 0 then Progress_SaveAsync(m.progressSaveQueue.Shift())
+        return
+    end if
+    task.request = request
+    task.observeField("result", "onProgressSaveDone")
+    m.top.appendChild(task)
+    m.progressSaveTask = task
+    task.control = "RUN"
+end sub
+
+sub Progress_ApplyFinish(request as object)
+    previousProfile = m.stProgressProfile
+    m.stProgressProfile = request.profileId
+    try
+        Progress_ApplyFinishRun(request)
+    catch e
+        Dbg_Log("Unable to finalize progress: " + Str_Of(e.message))
+    end try
+    m.stProgressProfile = previousProfile
+end sub
+
+sub Progress_ApplyFinishRun(request as object)
+    St_RemoveProgress(request.metaId)
+    if type(request.nextEntry) = "roAssociativeArray" then St_SaveProgress(request.nextEntry)
+end sub
+
+sub onProgressSaveDone(event as object)
+    task = event.getRoSGNode()
+    if m.progressSaveTask = invalid or not task.isSameNode(m.progressSaveTask) then return
+    result = task.result
+    if type(result) <> "roAssociativeArray"
+        Dbg_Log("Progress save failed: missing result")
+    else if result.ok <> true
+        Dbg_Log("Progress save failed: " + Str_Of(result.error))
+    else
+        if m.global <> invalid and m.global.hasField("storeFiles") and type(task.storeFiles) = "roAssociativeArray"
+            files = {}
+            if type(m.global.storeFiles) = "roAssociativeArray" then files.Append(m.global.storeFiles)
+            for each name in task.storeFiles
+                path = Str_Of(task.storeFiles[name])
+                if path = ""
+                    if files.DoesExist(name) then files.Delete(name)
+                else
+                    files[name] = path
+                end if
+            end for
+            m.global.storeFiles = files
+        end if
+        St_Bump()
+        St_Bump("reg_progress_")
+        if task.request.mode = "local"
+            previousProfile = m.stProgressProfile
+            m.stProgressProfile = task.request.profileId
+            try
+                St_MarkDirty("progress")
+            catch e
+                Dbg_Log("Unable to mark progress dirty: " + Str_Of(e.message))
+            end try
+            m.stProgressProfile = previousProfile
+        end if
+    end if
+    task.unobserveField("result")
+    m.top.removeChild(task)
+    m.progressSaveTask = invalid
+    if m.progressSaveQueue.Count() > 0 then Progress_SaveAsync(m.progressSaveQueue.Shift())
+end sub
+
+function NextUp_Entry() as dynamic
+    if Bool_Of(m.ctx.nextUpSaved, false) or not isSeries() then return invalid
+    if not m.prefs.continueWatching then return invalid
     m.ctx.nextUpSaved = true
     nxt = NextUp_Pick()
-    if nxt = invalid then return
+    if nxt = invalid then return invalid
     v = nxt.video
     released = Left(Str_Of(v.released), 10)
-    if Cw_Upcoming(released, Cw_Today()) and not Bool_Of(St_Pref("cwUnaired"), true) then return
+    if Cw_Upcoming(released, Cw_Today()) and not Bool_Of(St_Pref("cwUnaired"), true) then return invalid
     s = ToInt(v.season, -1)
     e = ToInt(v.episode, -1)
     ids = [Str_Of(v.id)]
     if m.ctx.imdb <> "" and s >= 0 and e >= 0 then ids.Push(m.ctx.imdb + ":" + s.ToStr() + ":" + e.ToStr())
     thumb = Str_Of(v.thumbnail)
     if thumb = "" then thumb = Str_Of(m.ctx.background)
-    St_SaveProgress({
+    return {
         metaId: m.ctx.metaId
         videoId: Str_Of(v.id)
         kind: m.ctx.kind
@@ -1918,8 +2036,8 @@ sub NextUp_Save()
         season: s
         ep: e
         released: released
-    })
-end sub
+    }
+end function
 
 function NextUp_Pick() as dynamic
     nxt = nextEpisode()

@@ -83,6 +83,8 @@ sub init()
     m.needsReload = false
     m.busy = false
     m.lastSaved = 0
+    m.progressSaveTask = invalid
+    m.progressSaveQueue = []
     m.kbKind = ""
     m.kbData = {}
     m.lastQuery = ""

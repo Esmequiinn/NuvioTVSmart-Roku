@@ -165,6 +165,7 @@ function St_ProfileIndex(profiles as object, pid as string) as integer
 end function
 
 function St_ActiveProfile() as object
+    if m.stProgressProfile <> invalid then return { id: m.stProgressProfile }
     profiles = St_Profiles()
     idx = St_ProfileIndex(profiles, St_Settings().active)
     if idx < 0 then idx = 0
@@ -536,7 +537,7 @@ sub St_SaveProgress(entry as object)
         end for
         if kept.Count() <> pending.Count() then St_WriteFile("progdel_" + pid, kept)
     end if
-    St_MarkDirty("progress")
+    if m.stProgressTask <> true then St_MarkDirty("progress")
 end sub
 
 function St_ResumeFor(videoId as string) as integer
@@ -1089,12 +1090,14 @@ function St_Ver(field = "stVer" as string) as integer
 end function
 
 sub St_Bump(name = "" as string)
+    if m.stProgressTask = true then return
     field = St_VerField(name)
     if m.global = invalid or not m.global.hasField(field) then return
     m.global.setField(field, m.global.getField(field) + 1)
 end sub
 
 function St_Memo(key as string) as dynamic
+    if m.stProgressTask = true then return invalid
     ver = St_Ver()
     if ver < 0 or m.stMemo = invalid then return invalid
     hit = m.stMemo[key]
@@ -1103,6 +1106,7 @@ function St_Memo(key as string) as dynamic
 end function
 
 sub St_MemoSet(key as string, value as dynamic)
+    if m.stProgressTask = true then return
     ver = St_Ver()
     if ver < 0 then return
     if m.stMemo = invalid then m.stMemo = {}
@@ -1110,7 +1114,8 @@ sub St_MemoSet(key as string, value as dynamic)
 end sub
 
 function St_ReadFile(name as string) as dynamic
-    ver = St_Ver(St_VerField(name))
+    ver = -1
+    if m.stProgressTask <> true then ver = St_Ver(St_VerField(name))
     if ver >= 0
         if m.stCache = invalid then m.stCache = {}
         hit = m.stCache[name]
