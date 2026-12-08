@@ -81,6 +81,8 @@ sub Ex_Init()
     m.exTimer.observeField("fire", "Ex_OnSecond")
     m.parentalTimer = createTimer(6.0)
     m.parentalTimer.observeField("fire", "Ex_HideParental")
+    m.subPageTimer = createTimer(0.1)
+    m.subPageTimer.observeField("fire", "Ex_SubPageNext")
     m.video.notificationInterval = 0.25
     Ex_Reset()
 end sub
@@ -106,8 +108,10 @@ sub Ex_Reset()
     m.cues = []
     m.cueIndex = 0
     m.subUrl = ""
+    Ex_StopSubsTask()
     m.subTask = invalid
     m.subDelayMs = 0
+    m.subScale = 1.0
     m.subDirty = true
     m.subPreviewText = ""
     m.subPreviewOn = false
@@ -115,6 +119,11 @@ sub Ex_Reset()
     m.subSyncIdx = 2
     m.subSyncDefs = []
     m.syncCapturedMs = 0
+    m.syncWasPlaying = false
+    m.driftStage = 0
+    m.driftFirstMediaMs = 0
+    m.driftFirstCueSec = 0.0
+    m.syncCueStage = 0
     m.subStyleLocal = {}
     m.top.postActive = false
     if m.skipBtn <> invalid
@@ -836,10 +845,27 @@ sub Ex_SetSubDelay(delayMs as integer, persist = true as boolean)
     if clamped > 180000 then clamped = 180000
     if clamped < -180000 then clamped = -180000
     m.subDelayMs = clamped
+    m.subScale = 1.0
+    m.driftStage = 0
     m.subDirty = true
     if Bool_Of(m.started, false) and m.video <> invalid then Ex_Subs(settledPosition())
     if persist
-        m.top.event = { type: "subDelay", videoId: Str_Of(Ex_Info("videoId", "")), delayMs: clamped }
+        m.top.event = { type: "subDelay", videoId: Str_Of(Ex_Info("videoId", "")), trackUrl: Ex_SubActive(), delayMs: clamped }
+    end if
+    if Bool_Of(m.subBarOn, false) then Ex_SubSyncPaint()
+end sub
+
+sub Ex_SetSubSync(delayMs as integer, scale as float, persist = true as boolean)
+    if delayMs > 180000 then delayMs = 180000
+    if delayMs < -180000 then delayMs = -180000
+    if scale < 0.95 or scale > 1.05 then scale = 1.0
+    m.subDelayMs = delayMs
+    m.subScale = scale
+    m.driftStage = 0
+    m.subDirty = true
+    if Bool_Of(m.started, false) and m.video <> invalid then Ex_Subs(settledPosition())
+    if persist
+        m.top.event = { type: "subSync", videoId: Str_Of(Ex_Info("videoId", "")), trackUrl: Ex_SubActive(), delayMs: delayMs, scale: scale }
     end if
     if Bool_Of(m.subBarOn, false) then Ex_SubSyncPaint()
 end sub
@@ -853,9 +879,9 @@ function Ex_FmtCueTime(sec as float) as string
     return Fmt_Time(s) + "." + tenths.ToStr()
 end function
 
-function Ex_SyncLineWindow(cues as object, capturedMs as integer, delayMs as integer) as object
+function Ex_SyncLineWindow(cues as object, capturedMs as integer, delayMs as integer, scale as float) as object
     if cues = invalid or cues.Count() = 0 then return { focus: 0, entries: [] }
-    targetSec = (capturedMs - delayMs) / 1000.0
+    targetSec = ((capturedMs - delayMs) / 1000.0) / scale
     bestIdx = 0
     bestDist = Abs(cues[0].s - targetSec)
     for i = 1 to cues.Count() - 1
@@ -895,17 +921,28 @@ sub Ex_SubSyncOpen()
     m.subSyncDefs = []
     customOn = Ex_SubActive() <> ""
     if customOn
-        m.subSyncNote.text = L("Positivo = subtítulos después  ·  Negativo = antes")
+        if m.driftStage = 2
+            m.subSyncTitle.text = L("Calibrar deriva")
+            m.subSyncNote.text = L("Primer punto guardado. Deja avanzar al menos 2 minutos y captura el siguiente.")
+        else
+            m.subSyncNote.text = L("Positivo = subtítulos después  ·  Negativo = antes")
+        end if
         defs = [
             { id: "-500", label: "-0.5 s" }
             { id: "-100", label: "-0.1 s" }
             { id: "+100", label: "+0.1 s" }
             { id: "+500", label: "+0.5 s" }
             { id: "sync", label: L("Sincronizar línea") }
+            { id: "drift", label: L("Calibrar deriva") }
             { id: "reset", label: L("Restablecer") }
             { id: "close", label: L("Cerrar") }
         ]
-        if m.subSyncIdx < 0 or m.subSyncIdx >= defs.Count() then m.subSyncIdx = 2
+        if m.driftStage = 2
+            defs[5].label = L("Capturar punto 2")
+            m.subSyncIdx = 5
+        else if m.subSyncIdx < 0 or m.subSyncIdx >= defs.Count()
+            m.subSyncIdx = 2
+        end if
     else
         if m.video <> invalid and m.video.globalCaptionMode = "On"
             m.subSyncNote.text = L("Solo disponible para subtítulos externos (SRT/VTT) en Roku.")
@@ -956,6 +993,12 @@ sub Ex_SubSyncPaint()
     if m.subSyncBox = invalid then return
     if Ex_SubActive() <> ""
         m.subSyncValue.text = Ex_FormatDelay(ToInt(m.subDelayMs, 0), false)
+        if Abs(m.subScale - 1.0) > 0.0001
+            driftPct = Int(Abs((m.subScale - 1.0) * 1000.0) + 0.5) / 10.0
+            sign = ""
+            if m.subScale < 1.0 then sign = "-"
+            m.subSyncValue.text = m.subSyncValue.text + " · " + sign + driftPct.ToStr() + "% " + L("deriva")
+        end if
     else
         m.subSyncValue.text = L("No disponible")
     end if
@@ -987,6 +1030,7 @@ function Ex_SubSyncKey(key as string) as boolean
         m.subSyncTimer.control = "start"
     end if
     if key = "back" or key = "options"
+        m.driftStage = 0
         Ex_SubSyncClose()
         return true
     else if key = "left" and m.subSyncIdx > 0
@@ -1014,13 +1058,18 @@ function Ex_SubSyncKey(key as string) as boolean
         else if act = "+500"
             Ex_SetSubDelay(ToInt(m.subDelayMs, 0) + 500, true)
         else if act = "reset"
+            m.driftStage = 0
             Ex_SetSubDelay(0, true)
         else if act = "sync"
+            m.driftStage = 0
             Ex_StartSyncLine()
+        else if act = "drift"
+            Ex_StartDriftCalibration()
         else if act = "subs"
             Ex_SubSyncClose()
             openSubs("", -1)
         else if act = "close"
+            m.driftStage = 0
             Ex_SubSyncClose()
         end if
         return true
@@ -1033,9 +1082,34 @@ sub Ex_StartSyncLine()
         m.top.event = { type: "subError", message: L("Este subtítulo no tiene líneas cargadas.") }
         return
     end if
-    m.syncCapturedMs = Int(settledPosition() * 1000.0)
+    Ex_CaptureSyncPosition()
+    m.driftStage = 0
     Ex_SubSyncClose()
     openSyncLinePicker(m.syncCapturedMs)
+end sub
+
+sub Ex_StartDriftCalibration()
+    if Ex_SubActive() = "" or m.cues.Count() = 0
+        m.top.event = { type: "subError", message: L("Este subtítulo no tiene líneas cargadas.") }
+        return
+    end if
+    if m.driftStage <> 2 then m.driftStage = 1
+    Ex_CaptureSyncPosition()
+    Ex_SubSyncClose()
+    openSyncLinePicker(m.syncCapturedMs, m.driftStage)
+end sub
+
+sub Ex_CaptureSyncPosition()
+    m.syncWasPlaying = m.video <> invalid and m.video.state = "playing"
+    m.syncCapturedMs = Int(settledPosition() * 1000.0)
+    if m.syncWasPlaying then m.video.control = "pause"
+end sub
+
+sub Ex_ResumeSyncCapture()
+    if Bool_Of(m.syncWasPlaying, false) and m.video <> invalid and m.video.state = "paused"
+        m.video.control = "resume"
+    end if
+    m.syncWasPlaying = false
 end sub
 
 function Ex_UseCustom(track as string) as boolean
@@ -1059,6 +1133,9 @@ sub Ex_SubSelect(track as string)
         Ex_CaptionMode("Off")
         m.nativeTrack = ""
         if m.subUrl = track and (m.cues.Count() > 0 or m.subTask <> invalid) then return
+        Ex_StopSubsTask()
+        m.subDelayMs = 0
+        m.subScale = 1.0
         m.subUrl = track
         m.cues = []
         m.cueIndex = 0
@@ -1066,13 +1143,15 @@ sub Ex_SubSelect(track as string)
         m.subLayer.visible = false
         task = CreateObject("roSGNode", "PlayerDataTask")
         task.mode = "subs"
-        task.params = { url: track }
+        task.params = { url: track, videoId: Str_Of(Ex_Info("videoId", "")) }
         task.observeField("result", "Ex_OnSubsLoaded")
         task.control = "RUN"
         m.subTask = task
         return
     end if
     Ex_SubOff()
+    m.subDelayMs = 0
+    m.subScale = 1.0
     Ex_CaptionMode("On")
     m.video.subtitleTrack = track
     m.nativeTrack = track
@@ -1099,24 +1178,56 @@ sub Ex_SubOff()
     m.nativeTrack = ""
     m.subUrl = ""
     m.cues = []
+    Ex_StopSubsTask()
     m.subTask = invalid
+    m.subScale = 1.0
+    m.driftStage = 0
     m.subDirty = true
     if m.subLayer <> invalid then m.subLayer.visible = false
+end sub
+
+sub Ex_StopSubsTask()
+    if m.subPageTimer <> invalid then m.subPageTimer.control = "stop"
+    m.subPageOffset = -1
+    if m.subTask <> invalid then m.subTask.control = "STOP"
+end sub
+
+sub Ex_SubPageNext()
+    if m.subTask = invalid or m.subPageOffset < 0 then return
+    task = m.subTask
+    task.params = { url: m.subUrl, videoId: Str_Of(Ex_Info("videoId", "")), offset: m.subPageOffset }
+    m.subPageOffset = -1
+    task.control = "RUN"
 end sub
 
 sub Ex_OnSubsLoaded(event as object)
     m.global.setField("uiAct", "PlayerScreen.Ex_OnSubsLoaded")
     task = event.getRoSGNode()
     if m.subTask = invalid or not task.isSameNode(m.subTask) then return
-    m.subTask = invalid
     r = task.result
     cues = invalid
     errMsg = ""
     if r <> invalid
         cues = r.cues
         errMsg = Str_Of(r.error)
+        if type(r.savedSync) = "roAssociativeArray"
+            m.subDelayMs = ToInt(r.savedSync.delayMs, 0)
+            m.subScale = r.savedSync.scale
+        end if
     end if
-    if type(cues) <> "roArray" or cues.Count() = 0
+    if type(cues) = "roArray"
+        for each cue in cues
+            m.cues.Push(cue)
+        end for
+    end if
+    if r <> invalid and not Bool_Of(r.done, true)
+        m.subPageOffset = ToInt(r.nextOffset, m.cues.Count())
+        m.subPageTimer.control = "stop"
+        m.subPageTimer.control = "start"
+        return
+    end if
+    m.subTask = invalid
+    if m.cues.Count() = 0
         url = m.subUrl
         m.subUrl = ""
         if errMsg = "invalid_subtitle"
@@ -1129,7 +1240,6 @@ sub Ex_OnSubsLoaded(event as object)
         Ex_NativeCaptionApply()
         return
     end if
-    m.cues = cues
     m.cueIndex = 0
     m.subDirty = true
     Ex_Subs(settledPosition())
@@ -1139,21 +1249,23 @@ function Ex_SubActive() as string
     return Str_Of(m.subUrl)
 end function
 
-function Ex_CueAt(cues as object, startIdx as integer, at0 as float, delayMs as integer) as dynamic
+function Ex_CueAt(cues as object, at0 as float, delayMs as integer) as dynamic
     if cues = invalid or cues.Count() = 0 then return invalid
-    effectiveAt = at0 - (delayMs / 1000.0)
-    i = startIdx
-    if i >= cues.Count() then i = cues.Count() - 1
-    if i < 0 then i = 0
-    if cues[i].s > effectiveAt
-        while i > 0 and cues[i].s > effectiveAt
-            i = i - 1
-        end while
-    else
-        while i < cues.Count() - 1 and cues[i + 1].s <= effectiveAt
-            i = i + 1
-        end while
-    end if
+    scale = m.subScale
+    if scale < 0.95 or scale > 1.05 then scale = 1.0
+    effectiveAt = ((at0 - (delayMs / 1000.0)) / scale)
+    low = 0
+    high = cues.Count() - 1
+    i = 0
+    while low <= high
+        mid = Int((low + high) / 2)
+        if cues[mid].s <= effectiveAt
+            i = mid
+            low = mid + 1
+        else
+            high = mid - 1
+        end if
+    end while
     m.cueIndex = i
     cue = cues[i]
     if effectiveAt >= cue.s and effectiveAt <= cue.e then return cue
@@ -1168,13 +1280,28 @@ function Ex_CalcSyncDelay(capturedMs as integer, cueStartSec as float) as intege
     return delayMs
 end function
 
+function Ex_CalcDrift(firstMediaMs as integer, firstCueSec as float, secondMediaMs as integer, secondCueSec as float) as dynamic
+    mediaSpan = secondMediaMs - firstMediaMs
+    cueSpanMs = (secondCueSec - firstCueSec) * 1000.0
+    if mediaSpan < 120000 or cueSpanMs < 120000 then return invalid
+    scale = mediaSpan / cueSpanMs
+    if scale < 0.95 or scale > 1.05 then return invalid
+    shift = (firstMediaMs - 300) - (scale * firstCueSec * 1000.0)
+    if shift >= 0
+        shiftMs = Int(shift + 0.5)
+    else
+        shiftMs = -Int(Abs(shift) + 0.5)
+    end if
+    return { delayMs: shiftMs, scale: scale }
+end function
+
 sub Ex_Subs(at0 as float)
     if m.subLayer = invalid then return
     if m.postBox <> invalid and m.postBox.visible
         if m.subLayer.visible then m.subLayer.visible = false
         return
     end if
-    cue = Ex_CueAt(m.cues, ToInt(m.cueIndex, 0), at0, ToInt(m.subDelayMs, 0))
+    cue = Ex_CueAt(m.cues, at0, ToInt(m.subDelayMs, 0))
     displayText = ""
     if cue <> invalid
         displayText = cue.t

@@ -1224,7 +1224,7 @@ sub showPlayer(index as integer)
         originalLang: Str_Of(m.ctx.originalLang)
         videoId: Str_Of(m.ctx.videoId)
         uiLang: Lang_UiCode()
-        subDelayMs: St_SubDelay(Str_Of(m.ctx.videoId))
+        subDelayMs: 0
         pauseOverlay: Bool_Of(St_Pref("pauseOverlay"), true)
         clock: Bool_Of(St_Pref("clock"), true)
         resumeAt: ToInt(m.ctx.startAt, 0)
@@ -1582,7 +1582,11 @@ sub Player_Event()
     else if kind = "subDelay"
         vid = Str_Of(ev.videoId)
         if vid = "" and m.ctx <> invalid then vid = Str_Of(m.ctx.videoId)
-        St_SaveSubDelay(vid, ToInt(ev.delayMs, 0))
+        St_SaveSubDelay(vid, Str_Of(ev.trackUrl), ToInt(ev.delayMs, 0))
+    else if kind = "subSync"
+        vid = Str_Of(ev.videoId)
+        if vid = "" and m.ctx <> invalid then vid = Str_Of(m.ctx.videoId)
+        St_SaveSubSync(vid, Str_Of(ev.trackUrl), ToInt(ev.delayMs, 0), ev.scale)
     else if kind = "subStyle"
         allowed = { subSize: true, subColor: true, subBg: true, subBold: true, subEdge: true, subOffset: true }
         prefKey = Str_Of(ev.key)

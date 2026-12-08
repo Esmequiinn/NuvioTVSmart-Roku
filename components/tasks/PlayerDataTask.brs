@@ -1,5 +1,9 @@
 sub init()
     m.top.functionName = "execute"
+    m.subCacheUrl = ""
+    m.subCacheCues = []
+    m.subCacheError = ""
+    m.subCacheSync = { delayMs: 0, scale: 1.0 }
 end sub
 
 sub execute()
@@ -14,10 +18,32 @@ sub execute()
     else if mode = "recs"
         out.items = Recs_Fetch(p)
     else if mode = "subs"
-        parsed = Subs_Fetch(Str_Of(p.url))
-        out.cues = parsed.cues
-        out.error = parsed.error
-        out.url = Str_Of(p.url)
+        url = Str_Of(p.url)
+        if m.subCacheUrl <> url
+            parsed = Subs_Fetch(url)
+            m.subCacheUrl = url
+            m.subCacheCues = parsed.cues
+            m.subCacheError = parsed.error
+            m.subCacheSync = St_SubSync(Str_Of(p.videoId), url)
+        end if
+        cues = m.subCacheCues
+        offset = ToInt(p.offset, 0)
+        if offset < 0 then offset = 0
+        if offset > cues.Count() then offset = cues.Count()
+        limit = offset + 250
+        if limit > cues.Count() then limit = cues.Count()
+        page = []
+        if limit > offset
+            for i = offset to limit - 1
+                page.Push(cues[i])
+            end for
+        end if
+        out.cues = page
+        out.error = m.subCacheError
+        out.savedSync = m.subCacheSync
+        out.url = url
+        out.nextOffset = limit
+        out.done = limit >= cues.Count()
     end if
     m.top.result = out
 end sub

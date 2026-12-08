@@ -978,7 +978,7 @@ function St_PlayerDefaults() as object
         moreSource: "tmdb"
         audioLang: "system"
         audioLang2: "none"
-        subLang: "spa"
+        subLang: "system"
         subLang2: "off"
         forcedSubs: false
         openSubs: true
@@ -1168,39 +1168,82 @@ function St_SubDelayMap() as object
     return map
 end function
 
-function St_SubDelay(videoId as string) as integer
-    vid = videoId.Trim()
-    if vid = "" then return 0
-    entry = St_SubDelayMap()[vid]
-    if type(entry) = "roAssociativeArray" then return St_SubDelayClamp(ToInt(entry.d, 0))
-    return 0
+function St_SubDelayKey(trackUrl as string) as string
+    url = Sub_UrlKey(trackUrl)
+    if url = "" then return ""
+    digest = CreateObject("roEVPDigest")
+    digest.Setup("md5")
+    bytes = CreateObject("roByteArray")
+    bytes.FromAsciiString(url)
+    return digest.Process(bytes)
 end function
 
-sub St_SaveSubDelay(videoId as string, ms as integer)
+function St_SubDelay(videoId as string, trackUrl = "" as string) as integer
+    sync = St_SubSync(videoId, trackUrl)
+    return sync.delayMs
+end function
+
+function St_SubSync(videoId as string, trackUrl = "" as string) as object
     vid = videoId.Trim()
-    if vid = "" then return
+    key = St_SubDelayKey(trackUrl)
+    if vid = "" or key = "" then return { delayMs: 0, scale: 1.0 }
+    entry = St_SubDelayMap()[vid]
+    if type(entry) = "roAssociativeArray" and type(entry.tracks) = "roAssociativeArray"
+        track = entry.tracks[key]
+        if type(track) = "roAssociativeArray"
+            scale = 1.0
+            if track.s <> invalid then scale = track.s
+            if scale < 0.95 or scale > 1.05 then scale = 1.0
+            return { delayMs: St_SubDelayClamp(ToInt(track.d, 0)), scale: scale }
+        end if
+    end if
+    return { delayMs: 0, scale: 1.0 }
+end function
+
+sub St_SaveSubDelay(videoId as string, trackUrl as string, ms as integer)
+    St_SaveSubSync(videoId, trackUrl, ms, 1.0)
+end sub
+
+sub St_SaveSubSync(videoId as string, trackUrl as string, ms as integer, scale as float)
+    vid = videoId.Trim()
+    key = St_SubDelayKey(trackUrl)
+    if vid = "" or key = "" then return
     ms = St_SubDelayClamp(ms)
+    if scale < 0.95 or scale > 1.05 then scale = 1.0
     map = St_SubDelayMap()
-    if ms = 0
-        if not map.DoesExist(vid) then return
+    entry = {}
+    if type(map[vid]) = "roAssociativeArray" and type(map[vid].tracks) = "roAssociativeArray"
+        entry = map[vid]
+    end if
+    tracks = {}
+    if type(entry.tracks) = "roAssociativeArray" then tracks.Append(entry.tracks)
+    if ms = 0 and scale = 1.0
+        if not tracks.DoesExist(key) then return
+        tracks.Delete(key)
+    else
+        tracks[key] = { d: ms, s: scale, t: St_Now() }
+    end if
+    if tracks.Count() = 0
         map.Delete(vid)
     else
-        map[vid] = { d: ms, t: St_Now() }
-        while map.Count() > 150
-            oldest = ""
-            oldestAt = 2147483647
-            for each k in map
-                at = 0
-                if type(map[k]) = "roAssociativeArray" then at = ToInt(map[k].t, 0)
-                if at < oldestAt
-                    oldestAt = at
-                    oldest = k
-                end if
-            end for
-            if oldest = "" then exit while
-            map.Delete(oldest)
-        end while
+        entry.tracks = tracks
+        entry.t = St_Now()
+        map[vid] = entry
     end if
+    while map.Count() > 150
+        oldest = ""
+        oldestAt = 2147483647
+        for each k in map
+            at = 0
+            if type(map[k]) = "roAssociativeArray" then at = ToInt(map[k].t, 0)
+            if at < oldestAt
+                oldestAt = at
+                oldest = k
+            end if
+        end for
+        if oldest = "" then exit while
+        map.Delete(oldest)
+    end while
     St_WriteFile("subdelay_" + St_ActiveProfile().id, map)
 end sub
 

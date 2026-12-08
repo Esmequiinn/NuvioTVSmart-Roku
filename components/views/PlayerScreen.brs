@@ -618,6 +618,44 @@ function currentActiveSubUrl() as string
     return ""
 end function
 
+function Player_IndexSubtitleCandidates(candidates as object) as object
+    byLanguage = {}
+    for each candidate in candidates
+        if type(candidate) = "roAssociativeArray" and Str_Of(candidate.trackName) = ""
+            lang = Lang_Norm(Str_Of(candidate.langKey))
+            if lang <> "" and lang <> "und"
+                base = Lang_Base(lang)
+                if not byLanguage.DoesExist(base) then byLanguage[base] = []
+                byLanguage[base].Push(candidate)
+            end if
+        end if
+    end for
+    return byLanguage
+end function
+
+function Player_MatchSubtitleByDetails(track as object, candidatesByLanguage as object) as dynamic
+    description = LCase(Str_Of(track.Description).Trim())
+    if description = "" then return invalid
+    lang = Lang_Variant(Str_Of(track.Language), description, Str_Of(track.Name))
+    if lang = "" or lang = "und" then return invalid
+    base = Lang_Base(lang)
+    if not candidatesByLanguage.DoesExist(base) then return invalid
+    match = invalid
+    for each candidate in candidatesByLanguage[base]
+        if Str_Of(candidate.trackName) = "" and Lang_Matches(candidate.langKey, lang)
+            label = LCase(Str_Of(candidate.label).Trim())
+            release = LCase(Str_Of(candidate.release).Trim())
+            isMatch = description = label or description = release
+            if not isMatch and release <> "" then isMatch = Instr(1, description, release) > 0
+            if isMatch
+                if match <> invalid then return invalid
+                match = candidate
+            end if
+        end if
+    end for
+    return match
+end function
+
 function Player_CollectSubs(internalTracks as dynamic, extraSubs as dynamic, info as dynamic, activeUrl as string) as object
     if type(info) <> "roAssociativeArray" then info = {}
     out = []
@@ -654,6 +692,7 @@ function Player_CollectSubs(internalTracks as dynamic, extraSubs as dynamic, inf
             end if
         end for
     end if
+    candidatesByLanguage = Player_IndexSubtitleCandidates(out)
     builtIn = []
     if type(internalTracks) = "roArray"
         for each t in internalTracks
@@ -667,12 +706,21 @@ function Player_CollectSubs(internalTracks as dynamic, extraSubs as dynamic, inf
                     if Sub_DetectSdh(Str_Of(t.Description) + " " + Str_Of(t.Name)) then existing.sdh = true
                     existing.label = Sub_FormatLabel(existing)
                 else
-                    norm = Sub_NormalizeTrack(t, L("Integrado"), "internal")
-                    if norm <> invalid
-                        norm.trackName = trackName
-                        if isForcedTrack(t) then norm.forced = true
-                        byUrl[key] = norm
-                        builtIn.Push(norm)
+                    external = Player_MatchSubtitleByDetails(t, candidatesByLanguage)
+                    if external <> invalid
+                        external.trackName = trackName
+                        if isForcedTrack(t) then external.forced = true
+                        if Sub_DetectSdh(Str_Of(t.Description) + " " + Str_Of(t.Name)) then external.sdh = true
+                        external.label = Sub_FormatLabel(external)
+                        byUrl[key] = external
+                    else
+                        norm = Sub_NormalizeTrack(t, L("Integrado"), "internal")
+                        if norm <> invalid
+                            norm.trackName = trackName
+                            if isForcedTrack(t) then norm.forced = true
+                            byUrl[key] = norm
+                            builtIn.Push(norm)
+                        end if
                     end if
                 end if
             end if
@@ -770,7 +818,8 @@ function Player_GroupSubs(items as object, info as dynamic, activeUrl as string,
             padRank = "0" + padRank
         end if
         grp.sortKey = padRank + "|" + LCase(grp.langLabel)
-        Player_SortTracksInGroup(grp.tracks)
+        grp.tracks = Player_LimitTracksPerSource(grp.tracks, activeUrl)
+        grp.tracks = Player_SortTracksInGroup(grp.tracks)
     end for
     for i = 1 to groups.Count() - 1
         cur = groups[i]
@@ -784,28 +833,92 @@ function Player_GroupSubs(items as object, info as dynamic, activeUrl as string,
     return groups
 end function
 
-sub Player_SortTracksInGroup(tracks as object)
-    if tracks.Count() < 2 then return
-    srcOrder = { internal: 0, server: 1, stream: 2, addon: 3 }
-    for i = 1 to tracks.Count() - 1
-        cur = tracks[i]
-        curScore = ToInt(srcOrder[Str_Of(cur.sourceType)], 3) * 10
-        if Bool_Of(cur.forced, false) then curScore = curScore + 4 else if Bool_Of(cur.sdh, false) then curScore = curScore + 2
-        j = i - 1
-        while j >= 0
-            prev = tracks[j]
-            prevScore = ToInt(srcOrder[Str_Of(prev.sourceType)], 3) * 10
-            if Bool_Of(prev.forced, false) then prevScore = prevScore + 4 else if Bool_Of(prev.sdh, false) then prevScore = prevScore + 2
-            if prevScore > curScore
-                tracks[j + 1] = prev
-                j = j - 1
-            else
-                exit while
-            end if
-        end while
-        tracks[j + 1] = cur
+function Player_SortTracksInGroup(tracks as object) as object
+    buckets = {}
+    for each track in tracks
+        trackScore = Player_SubtitleReliabilityScore(track)
+        score = trackScore.ToStr()
+        if not buckets.DoesExist(score) then buckets[score] = []
+        buckets[score].Push(track)
     end for
-end sub
+    sorted = []
+    for sourceRank = 0 to 3
+        for each offset in [0, 2, 4, 20, 22, 24]
+            key = (sourceRank * 100 + offset).ToStr()
+            if buckets.DoesExist(key)
+                for each track in buckets[key]
+                    sorted.Push(track)
+                end for
+            end if
+        end for
+    end for
+    return sorted
+end function
+
+function Player_SubtitleReliabilityScore(track as object) as integer
+    srcOrder = { server: 0, stream: 1, addon: 2, internal: 3 }
+    score = ToInt(srcOrder[LCase(Str_Of(track.sourceType))], 2) * 100
+    fmt = UCase(Str_Of(track.format))
+    if fmt <> "SRT" and fmt <> "VTT" then score = score + 20
+    if Bool_Of(track.forced, false)
+        score = score + 4
+    else if Bool_Of(track.sdh, false)
+        score = score + 2
+    end if
+    return score
+end function
+
+function Player_LimitTracksPerSource(tracks as object, activeUrl as string) as object
+    buckets = {}
+    bucketOrder = []
+    selected = {}
+    sourceIndex = 0
+    for each track in tracks
+        sourceType = LCase(Str_Of(track.sourceType))
+        provider = LCase(Str_Of(track.provider).Trim())
+        if provider = "" then provider = sourceType
+        key = sourceType + "|" + provider
+        if not buckets.DoesExist(key)
+            buckets[key] = { top: [], active: invalid }
+            bucketOrder.Push(key)
+        end if
+        bucket = buckets[key]
+        isActive = activeUrl <> "" and (Str_Of(track.url) = activeUrl or Str_Of(track.trackName) = activeUrl)
+        score = Player_SubtitleReliabilityScore(track)
+        record = { index: sourceIndex, score: score, active: isActive }
+        position = 0
+        while position < bucket.top.Count() and bucket.top[position].score <= score
+            position = position + 1
+        end while
+        if position < 3
+            evicted = invalid
+            if bucket.top.Count() = 3 then evicted = bucket.top[2]
+            if bucket.top.Count() < 3
+                bucket.top.Push(record)
+            end if
+            for i = bucket.top.Count() - 1 to position + 1 step -1
+                bucket.top[i] = bucket.top[i - 1]
+            end for
+            bucket.top[position] = record
+            if evicted <> invalid and evicted.active then bucket.active = evicted
+        else if isActive
+            bucket.active = record
+        end if
+        sourceIndex = sourceIndex + 1
+    end for
+    for each key in bucketOrder
+        bucket = buckets[key]
+        for each record in bucket.top
+            selected[record.index.ToStr()] = true
+        end for
+        if bucket.active <> invalid then selected[bucket.active.index.ToStr()] = true
+    end for
+    out = []
+    for i = 0 to tracks.Count() - 1
+        if selected.DoesExist(i.ToStr()) then out.Push(tracks[i])
+    end for
+    return out
+end function
 
 sub onExtraSubs()
     m.global.setField("uiAct", "PlayerScreen.onExtraSubs")
@@ -972,7 +1085,7 @@ end sub
 
 sub onPosition_Run()
     if m.controls.visible then updateBar()
-    Ex_Tick(m.video.position)
+    Ex_Tick(settledPosition())
 end sub
 
 sub Seek_Guard(target as integer)
@@ -1017,6 +1130,7 @@ sub onState_Run()
             m.appliedClock.Mark()
         end if
     end if
+    if state = "playing" then Ex_Subs(settledPosition())
     if state = "playing"
         m.pauseScreen.visible = false
         m.pauseTimer.control = "stop"
@@ -1164,6 +1278,7 @@ sub onPanelChosen()
             m.panel.visible = false
             m.panel.setFocus(false)
             m.top.setFocus(true)
+            Ex_ResumeSyncCapture()
             Ex_SubSyncOpen()
         else
             closePanel()
@@ -1259,9 +1374,11 @@ sub openSubStyle(focusIdx = 0 as integer)
     openPanel("subStyle", L("Estilo de subtítulos"), items, values, focusIdx, L("Pulsa OK para cambiar · Atrás para volver"), "back", 32, true)
 end sub
 
-sub openSyncLinePicker(capturedMs as integer)
-    win = Ex_SyncLineWindow(m.cues, capturedMs, ToInt(m.subDelayMs, 0))
+sub openSyncLinePicker(capturedMs as integer, calibrationStage = 0 as integer)
+    m.syncCueStage = calibrationStage
+    win = Ex_SyncLineWindow(m.cues, capturedMs, ToInt(m.subDelayMs, 0), m.subScale)
     if win.entries.Count() = 0
+        Ex_ResumeSyncCapture()
         Ex_SubSyncOpen()
         return
     end if
@@ -1272,8 +1389,13 @@ sub openSyncLinePicker(capturedMs as integer)
         values.Push("cue:" + entry.cueIdx.ToStr())
     end for
     secLabel = Fmt_Time(Int(capturedMs / 1000))
-    subText = L("Capturado en {t}  ·  Elige la línea que acabas de escuchar").Replace("{t}", secLabel)
-    openPanel("subSyncCue", L("Sincronizar línea"), items, values, win.focus, subText, "back")
+    if calibrationStage = 1 or calibrationStage = 2
+        subText = L("Punto {n} capturado en {t}  ·  Elige la línea que acabas de escuchar").Replace("{n}", calibrationStage.ToStr()).Replace("{t}", secLabel) + " · " + L("La reproducción se pausa mientras eliges.")
+        openPanel("subSyncCue", L("Calibrar deriva"), items, values, win.focus, subText, "back")
+    else
+        subText = L("Capturado en {t}  ·  Elige la línea que acabas de escuchar").Replace("{t}", secLabel) + " · " + L("La reproducción se pausa mientras eliges.")
+        openPanel("subSyncCue", L("Sincronizar línea"), items, values, win.focus, subText, "back")
+    end if
 end sub
 
 function cycleStyleVal(list as object, cur as dynamic) as dynamic
@@ -1314,7 +1436,10 @@ sub openSubsLang(langKey as string, fallbackFocus = -1 as integer)
         rel = Str_Of(t.release)
         if rel <> "" and LCase(rel) <> LCase(title) then title = title + "  ·  " + rel
         tags = []
-        if t.sourceType = "internal"
+        appRendered = Ex_UseCustom(Str_Of(t.url))
+        if t.sourceType = "internal" and appRendered
+            tags.Push(L("Externo"))
+        else if t.sourceType = "internal"
             tags.Push(L("Integrado"))
         else if t.sourceType = "server"
             tags.Push(L("Servidor"))
@@ -1332,7 +1457,7 @@ sub openSubsLang(langKey as string, fallbackFocus = -1 as integer)
             badge: tags.Join(" · ")
             checked: isActive
         })
-        if t.sourceType = "internal"
+        if t.sourceType = "internal" and not appRendered
             values.Push("track:" + t.url)
         else
             values.Push("reload:" + t.url)
@@ -1469,8 +1594,36 @@ sub choosePanel(index as integer)
         if Left(value, 4) = "cue:"
             cueIdx = ToInt(Mid(value, 5), -1)
             if cueIdx >= 0 and cueIdx < m.cues.Count()
+                if m.syncCueStage = 1
+                    m.driftFirstMediaMs = ToInt(m.syncCapturedMs, 0)
+                    m.driftFirstCueSec = m.cues[cueIdx].s
+                    m.driftStage = 2
+                    m.panel.visible = false
+                    m.panel.setFocus(false)
+                    m.top.setFocus(true)
+                    Ex_ResumeSyncCapture()
+                    Ex_SubSyncOpen()
+                    return
+                else if m.syncCueStage = 2
+                    mapping = Ex_CalcDrift(ToInt(m.driftFirstMediaMs, 0), m.driftFirstCueSec, ToInt(m.syncCapturedMs, 0), m.cues[cueIdx].s)
+                    m.panel.visible = false
+                    m.panel.setFocus(false)
+                    m.top.setFocus(true)
+                    if mapping = invalid
+                        Ex_ResumeSyncCapture()
+                        m.driftStage = 0
+                        m.top.event = { type: "subError", message: L("La calibración requiere dos puntos al menos 2 minutos aparte y una deriva menor de 5%.") }
+                        Ex_SubSyncOpen()
+                        return
+                    end if
+                    Ex_SetSubSync(mapping.delayMs, mapping.scale, true)
+                    Ex_ResumeSyncCapture()
+                    Ex_SubSyncOpen()
+                    return
+                end if
                 newDelay = Ex_CalcSyncDelay(ToInt(m.syncCapturedMs, 0), m.cues[cueIdx].s)
                 Ex_SetSubDelay(newDelay, true)
+                Ex_ResumeSyncCapture()
                 m.panel.visible = false
                 m.panel.setFocus(false)
                 m.top.setFocus(true)
@@ -1514,6 +1667,7 @@ sub choosePanel(index as integer)
             return
         end if
     end if
+    if m.panelKind = "subSyncCue" then Ex_ResumeSyncCapture()
     closePanel()
 end sub
 
