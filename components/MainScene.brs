@@ -99,7 +99,7 @@ sub init()
     m.searchFocus = "keyboard"
     m.searchRoot = CreateObject("roSGNode", "ContentNode")
 
-    m.global.addFields({ accent: "0x7C4DFFFF" })
+    m.global.addFields({ accent: "0x7C4DFFFF", clock24: false })
     m.global.addField("focusCard", "node", true)
     m.global.addFields({ expandShift: 0.0, expandIndex: -1, syncDirty: 0, corners: "auto", uiAct: "", iptvGen: 0, storeIndexReady: false })
     m.global.addField("storeFiles", "assocarray", false)
@@ -307,6 +307,7 @@ end sub
 sub applyTheme()
     m.prefs = St_Prefs()
     if m.disc <> invalid then Disc_Location()
+    m.global.clock24 = Bool_Of(St_Pref("clock24"), false)
     m.accent = "0x" + m.prefs.accent + "FF"
     m.global.accent = m.accent
     m.list.accent = m.accent

@@ -412,7 +412,7 @@ function Nuvio_Sync() as object
     end for
     now = CreateObject("roDateTime")
     now.ToLocalTime()
-    St_SetIntegration("nuvioLastSync", now.AsDateString("short-month-short-weekday") + " " + Fmt_Clock(now))
+    St_SetIntegration("nuvioLastSync", now.AsDateString("short-month-short-weekday") + " " + Fmt_ClockMode(now, Bool_Of(St_Pref("clock24"), false)))
     return { ok: true, profiles: profiles.Count(), addons: counts.addons, library: counts.library, progress: counts.progress }
 end function
 

@@ -414,7 +414,7 @@ sub Watch_Paint()
     else
         m.barNext.text = Str_Of(c.g)
     end if
-    m.barClock.text = Fmt_Clock(Live_LocalNow())
+    m.barClock.text = Fmt_ClockMode(Live_LocalNow(), Bool_Of(m.global.clock24, false))
 end sub
 
 sub Watch_Error()

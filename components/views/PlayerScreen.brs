@@ -1043,11 +1043,13 @@ sub updateClock()
     m.global.setField("uiAct", "PlayerScreen.updateClock")
     now = CreateObject("roDateTime")
     now.ToLocalTime()
-    m.clock.text = Fmt_Clock(now)
+    clock24 = false
+    if m.top.info <> invalid then clock24 = Bool_Of(m.top.info.clock24, false)
+    m.clock.text = Fmt_ClockMode(now, clock24)
     remaining = Int(totalTime() - settledPosition())
     if totalTime() > 0 and remaining > 0
         now.FromSeconds(now.AsSeconds() + remaining)
-        m.ends.text = L("Termina a las ") + Fmt_Clock(now)
+        m.ends.text = L("Termina a las ") + Fmt_ClockMode(now, clock24)
     else
         m.ends.text = ""
     end if

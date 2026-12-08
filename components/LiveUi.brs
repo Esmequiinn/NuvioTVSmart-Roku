@@ -897,7 +897,7 @@ function Live_ClockAt(t as integer) as string
     d = CreateObject("roDateTime")
     d.FromSeconds(t)
     d.ToLocalTime()
-    return Fmt_Clock(d)
+    return Fmt_ClockMode(d, Bool_Of(m.global.clock24, false))
 end function
 
 sub Live_CheckReminders()

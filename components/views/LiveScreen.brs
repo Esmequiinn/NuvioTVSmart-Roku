@@ -417,7 +417,7 @@ sub Live_ClockText()
     else
         m.topStatus.text = ""
     end if
-    m.clock.text = Fmt_Clock(Live_LocalNow())
+    m.clock.text = Fmt_ClockMode(Live_LocalNow(), Bool_Of(m.global.clock24, false))
 end sub
 
 sub Live_ClampTop()
@@ -742,7 +742,7 @@ function Live_Clock(t as integer) as string
     d = CreateObject("roDateTime")
     d.FromSeconds(t)
     d.ToLocalTime()
-    return Fmt_Clock(d)
+    return Fmt_ClockMode(d, Bool_Of(m.global.clock24, false))
 end function
 
 function Live_Span(a as integer, b as integer) as string

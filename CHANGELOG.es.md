@@ -7,6 +7,7 @@ Aquí están todos los cambios importantes de Nuvio TV para Roku. Este registro 
 ## [0.2.0] - 2026-11-30
 
 ### Agregado
+- **Formato de 24 horas** en **Ajustes → Reproducción**. Cambia los relojes de la app, incluido el reproductor, la guía de TV en vivo y los recordatorios; por defecto se conserva el formato de 12 horas.
 - **Edición IPTV Lite** (un tercer zip opcional: `NuvioTV-Roku-<versión>-IPTV-Lite.zip`), para quienes tienen cuentas de IPTV muy grandes (miles de canales) y su Roku se traba o cierra el canal. La edición IPTV normal queda igual; todo esto solo aplica a la Lite:
   - La guía de las cuentas Xtream se carga canal por canal desde tu proveedor mientras navegas (solo los canales en pantalla), en vez de descargar la guía completa, que en cuentas grandes puede pesar cientos de MB y llenar la memoria del Roku. Las demás guías se limitan a 40 MB y a lo que cabe en la memoria libre del Roku.
   - Los canales, la guía y las películas de IPTV se preparan en pasos pequeños con pausas cortas para que la pantalla siga respondiendo, y la guía y las películas esperan a que los canales ya estén en pantalla.

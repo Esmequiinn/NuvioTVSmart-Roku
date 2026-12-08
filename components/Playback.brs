@@ -1227,6 +1227,7 @@ sub showPlayer(index as integer)
         subDelayMs: 0
         pauseOverlay: Bool_Of(St_Pref("pauseOverlay"), true)
         clock: Bool_Of(St_Pref("clock"), true)
+        clock24: Bool_Of(St_Pref("clock24"), false)
         resumeAt: ToInt(m.ctx.startAt, 0)
         skip: Bool_Of(St_Pref("skipIntro"), true)
         autoSkip: Extras_AutoSkip()

@@ -7,6 +7,7 @@ All notable changes to Nuvio TV for Roku are listed here. This changelog only co
 ## [0.2.0] - 2026-11-30
 
 ### Added
+- **24-hour clock setting** in **Settings → Playback**. It switches app clocks, including the player, Live TV guide and reminders; the default remains 12-hour time.
 - **IPTV Lite edition** (a third, optional zip: `NuvioTV-Roku-<version>-IPTV-Lite.zip`), for people with very big IPTV accounts (thousands of channels) whose Roku freezes or closes the channel. The regular IPTV edition stays the same; everything below only applies to Lite:
   - The guide of Xtream accounts loads channel by channel from your provider while you browse (only the channels on screen), instead of downloading the whole guide, which for big accounts can weigh hundreds of MB and fill the Roku's memory. Other guides are limited to 40 MB and to what the Roku's free memory can hold.
   - Channels, the guide and the IPTV movies are prepared in small steps with short pauses, so the screen keeps responding, and the guide and movies wait until the channels are on screen.
