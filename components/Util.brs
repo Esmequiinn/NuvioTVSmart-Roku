@@ -988,7 +988,13 @@ sub Dbg_Log(text as string)
         path = "cachefs:/nuvio_debug.log"
         d = CreateObject("roDateTime")
         d.ToLocalTime()
-        line = Right("0" + d.GetHours().ToStr(), 2) + ":" + Right("0" + d.GetMinutes().ToStr(), 2) + ":" + Right("0" + d.GetSeconds().ToStr(), 2) + " " + text + Chr(10)
+        line = Right("0" + d.GetHours().ToStr(), 2) + ":" + Right("0" + d.GetMinutes().ToStr(), 2) + ":" + Right("0" + d.GetSeconds().ToStr(), 2) + " " + text
+        ' File-system APIs are task-thread only; keep render-thread logs on the console.
+        if m.top = invalid or not m.top.hasField("control")
+            print line
+            return
+        end if
+        line = line + Chr(10)
         fs = CreateObject("roFileSystem")
         if fs <> invalid
             st = fs.Stat(path)
