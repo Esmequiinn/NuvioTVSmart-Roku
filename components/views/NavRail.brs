@@ -173,7 +173,7 @@ sub Nav_Put(node as object, key as string, field as string, value as dynamic)
 end sub
 
 sub paint()
-    m.global.setField("uiAct", "NavRail.paint")
+    if m.global.hasField("uiAct") then m.global.setField("uiAct", "NavRail.paint")
     if m.nodes = invalid then return
     expanded = m.top.isInFocusChain()
     modern = m.top.modern

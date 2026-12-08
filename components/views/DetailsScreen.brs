@@ -55,7 +55,7 @@ sub startTrailer()
 end sub
 
 sub onTrailerState()
-    m.global.setField("uiAct", "DetailsScreen.onTrailerState")
+    if m.global.hasField("uiAct") then m.global.setField("uiAct", "DetailsScreen.onTrailerState")
     state = m.video.state
     if state = "playing" and (not Bool_Of(m.wantVideo, false) or not m.top.visible)
         m.video.control = "stop"
@@ -94,7 +94,7 @@ sub endTrailer()
 end sub
 
 sub onVisible()
-    m.global.setField("uiAct", "DetailsScreen.onVisible")
+    if m.global.hasField("uiAct") then m.global.setField("uiAct", "DetailsScreen.onVisible")
     if not m.top.visible then stopTrailer()
 end sub
 

@@ -939,6 +939,12 @@ sub onExtraSubs()
 end sub
 
 sub applySubtitlePreference()
+    pt = CreateObject("roTimespan")
+    applySubtitlePreference_Run()
+    Perf_Log("PlayerScreen.applySubtitlePreference", pt)
+end sub
+
+sub applySubtitlePreference_Run()
     m.global.setField("uiAct", "PlayerScreen.applySubtitlePreference")
     if m.subsApplied or Bool_Of(m.userSubChosen, false) then return
     info = m.top.info
@@ -1761,11 +1767,13 @@ end sub
 
 sub onState()
     m.global.setField("uiAct", "PlayerScreen.onState")
+    pt = CreateObject("roTimespan")
     try
         onState_Run()
     catch e
         Ex_Crash(e)
     end try
+    Perf_Log("PlayerScreen.onState", pt)
 end sub
 
 sub onPosition()

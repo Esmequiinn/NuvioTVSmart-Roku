@@ -1414,11 +1414,13 @@ end sub
 
 sub Ex_OnSecond()
     m.global.setField("uiAct", "PlayerScreen.Ex_OnSecond")
+    pt = CreateObject("roTimespan")
     try
         Ex_OnSecond_Run()
     catch e
         Ex_Crash(e)
     end try
+    Perf_Log("PlayerScreen.Ex_OnSecond", pt)
 end sub
 
 sub Ex_OnSegments()
