@@ -1291,5 +1291,11 @@
  "Modo de rendimiento": "Re\u017eim v\u00fdkonu",
  "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "Lehk\u00fd stahuje m\u00e9n\u011b v\u011bc\u00ed najednou a p\u0159ipravuje m\u00e9n\u011b plak\u00e1t\u016f dop\u0159edu, pro pomalej\u0161\u00ed Roku. Kvalita obrazu ani videa se nem\u011bn\u00ed. Automatick\u00fd ho zapne s\u00e1m, kdy\u017e se tv\u016fj Roku \u010dasto zasek\u00e1v\u00e1.",
  "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "Velk\u00fd seznam: pr\u016fvodce se na\u010d\u00edt\u00e1 kan\u00e1l po kan\u00e1lu, jak proch\u00e1z\u00ed\u0161.",
- "Por canal": "Po kan\u00e1lech"
+ "Por canal": "Po kan\u00e1lech",
+ "Nuvio TV se actualiz\u00f3": "Nuvio TV byl aktualizov\u00e1n",
+ "Formato de 24 horas": "24hodinov\u00fd form\u00e1t",
+ "Usa el formato de 24 horas en todos los relojes.": "Pou\u017e\u00edv\u00e1 24hodinov\u00fd form\u00e1t ve v\u0161ech hodin\u00e1ch.",
+ "Ficha de pel\u00edculas": "Str\u00e1nka filmu",
+ "Fecha de estreno completa": "\u00dapln\u00e9 datum vyd\u00e1n\u00ed",
+ "En las pel\u00edculas, muestra la fecha de estreno completa en lugar de solo el a\u00f1o.": "U film\u016f zobraz\u00ed \u00fapln\u00e9 datum vyd\u00e1n\u00ed m\u00edsto samotn\u00e9ho roku."
 }

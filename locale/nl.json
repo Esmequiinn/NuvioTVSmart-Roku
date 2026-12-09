@@ -1291,5 +1291,11 @@
  "Modo de rendimiento": "Prestatiemodus",
  "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "Licht downloadt minder tegelijk en bereidt minder posters vooraf voor, voor tragere Roku's. Beeld- en videokwaliteit blijven gelijk. Automatisch zet het zelf aan als je Roku vaak hapert.",
  "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "Grote lijst: de gids laadt per zender terwijl je bladert.",
- "Por canal": "Per zender"
+ "Por canal": "Per zender",
+ "Nuvio TV se actualiz\u00f3": "Nuvio TV is bijgewerkt",
+ "Formato de 24 horas": "24-uursnotatie",
+ "Usa el formato de 24 horas en todos los relojes.": "Gebruikt de 24-uursnotatie in alle klokken.",
+ "Ficha de pel\u00edculas": "Filmpagina",
+ "Fecha de estreno completa": "Volledige releasedatum",
+ "En las pel\u00edculas, muestra la fecha de estreno completa en lugar de solo el a\u00f1o.": "Toont bij films de volledige releasedatum in plaats van alleen het jaar."
 }

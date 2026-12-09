@@ -1291,5 +1291,11 @@
  "Modo de rendimiento": "Modo de desempenho",
  "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "Leve baixa menos coisas ao mesmo tempo e prepara menos p\u00f4steres com anteced\u00eancia, para Rokus mais lentos. N\u00e3o muda a qualidade de imagem nem de v\u00eddeo. Autom\u00e1tico ativa sozinho se o seu Roku travar com frequ\u00eancia.",
  "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "Lista grande: o guia carrega canal por canal enquanto voc\u00ea navega.",
- "Por canal": "Por canal"
+ "Por canal": "Por canal",
+ "Nuvio TV se actualiz\u00f3": "O Nuvio TV foi atualizado",
+ "Formato de 24 horas": "Formato de 24 horas",
+ "Usa el formato de 24 horas en todos los relojes.": "Usa o formato de 24 horas em todos os rel\u00f3gios.",
+ "Ficha de pel\u00edculas": "P\u00e1gina de filmes",
+ "Fecha de estreno completa": "Data de lan\u00e7amento completa",
+ "En las pel\u00edculas, muestra la fecha de estreno completa en lugar de solo el a\u00f1o.": "Nos filmes, mostra a data de lan\u00e7amento completa em vez de s\u00f3 o ano."
 }

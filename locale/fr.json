@@ -1291,5 +1291,11 @@
  "Modo de rendimiento": "Mode de performance",
  "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "L\u00e9ger t\u00e9l\u00e9charge moins de choses \u00e0 la fois et pr\u00e9pare moins d'affiches \u00e0 l'avance, pour les Roku plus lents. La qualit\u00e9 d'image et de vid\u00e9o ne change pas. Automatique l'active tout seul si ton Roku se bloque souvent.",
  "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "Grande liste : le guide se charge cha\u00eene par cha\u00eene pendant que tu navigues.",
- "Por canal": "Par cha\u00eene"
+ "Por canal": "Par cha\u00eene",
+ "Nuvio TV se actualiz\u00f3": "Nuvio TV a \u00e9t\u00e9 mis \u00e0 jour",
+ "Formato de 24 horas": "Format 24 heures",
+ "Usa el formato de 24 horas en todos los relojes.": "Utilise le format 24 heures dans toutes les horloges.",
+ "Ficha de pel\u00edculas": "Page des films",
+ "Fecha de estreno completa": "Date de sortie compl\u00e8te",
+ "En las pel\u00edculas, muestra la fecha de estreno completa en lugar de solo el a\u00f1o.": "Pour les films, affiche la date de sortie compl\u00e8te au lieu de l'ann\u00e9e seule."
 }

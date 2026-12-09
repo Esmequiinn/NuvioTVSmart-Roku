@@ -1291,5 +1291,11 @@
  "Modo de rendimiento": "Performans modu",
  "Ligero descarga menos cosas a la vez y prepara menos p\u00f3sters por adelantado, para Roku m\u00e1s lentos. No cambia la calidad de imagen ni de video. Autom\u00e1tico lo activa solo si tu Roku se traba seguido.": "Hafif, daha yava\u015f Roku'lar i\u00e7in ayn\u0131 anda daha az \u015fey indirir ve \u00f6nceden daha az poster haz\u0131rlar. G\u00f6r\u00fcnt\u00fc ve video kalitesini de\u011fi\u015ftirmez. Otomatik, Roku'n s\u0131k s\u0131k tak\u0131l\u0131rsa kendili\u011finden a\u00e7ar.",
  "Lista grande: la gu\u00eda se carga canal por canal mientras navegas.": "B\u00fcy\u00fck liste: rehber, gezinirken kanal kanal y\u00fcklenir.",
- "Por canal": "Kanal ba\u015f\u0131na"
+ "Por canal": "Kanal ba\u015f\u0131na",
+ "Nuvio TV se actualiz\u00f3": "Nuvio TV g\u00fcncellendi",
+ "Formato de 24 horas": "24 saat bi\u00e7imi",
+ "Usa el formato de 24 horas en todos los relojes.": "T\u00fcm saatlerde 24 saat bi\u00e7imini kullan\u0131r.",
+ "Ficha de pel\u00edculas": "Film sayfas\u0131",
+ "Fecha de estreno completa": "Tam \u00e7\u0131k\u0131\u015f tarihi",
+ "En las pel\u00edculas, muestra la fecha de estreno completa en lugar de solo el a\u00f1o.": "Filmlerde yaln\u0131zca y\u0131l yerine tam \u00e7\u0131k\u0131\u015f tarihini g\u00f6sterir."
 }
