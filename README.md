@@ -148,17 +148,17 @@ Some features haven't been tried yet. If you test any of the **Not tested yet** 
 | More like this and collection in details | ✅ Working |
 | TorBox and Premiumize (cached torrents) | ✅ Working |
 | Jellyfin and Emby | ✅ Working |
-| Plex | ⚠️ Not tested yet |
+| Plex | ✅ Working |
 | Simkl as Continue Watching source | ⚠️ Not tested yet |
 | IPTV edition (M3U, Xtream, guide, favorites) | ✅ Working |
 | IPTV movies and series (home rows, See all, search, details and Fix match) | ⚠️ Not tested yet |
-| Browse the guide from the IPTV channel bar | ⚠️ Not tested yet |
+| Browse the guide from the IPTV channel bar | ✅ Working |
 | Screen zoom in the player and in IPTV | ⚠️ Not tested yet |
 | See all for Jellyfin, Emby and Plex libraries, and Your servers in Library | ⚠️ Not tested yet |
-| Trakt, Simkl and MDBList separate for each profile | ⚠️ Not tested yet |
-| Share an IPTV list with chosen profiles | ⚠️ Not tested yet |
+| Trakt, Simkl and MDBList separate for each profile | ✅ Working |
+| Share an IPTV list with chosen profiles | ✅ Working |
 | Performance mode (Automatic, Light, Normal) | ⚠️ Not tested yet |
-| IPTV Lite edition | ⚠️ Not tested yet |
+| IPTV Lite edition | ✅ Working |
 | Cloud library (TorBox, Premiumize, Real-Debrid) | ⚠️ Not tested yet |
 | Ratings (Trakt, Simkl, MDBList) | ✅ Working |
 | Continue Watching options | ✅ Working |
@@ -174,7 +174,7 @@ Some features haven't been tried yet. If you test any of the **Not tested yet** 
 | Modern and collapsed sidebar | ✅ Working |
 | Custom accent color | ✅ Working |
 | Ambient mode | ✅ Working |
-| Remember last profile | ⚠️ Not tested yet |
+| Remember last profile | ✅ Working |
 | Audio support check and stereo-only filter | ✅ Working |
 | Hide spoilers on unwatched episodes | ⚠️ Not tested yet |
 | Shuffle button on series | ✅ Working |
