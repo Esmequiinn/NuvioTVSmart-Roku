@@ -6,7 +6,7 @@
 
 Al instalar o usar Nuvio TV para Roku ("la app"), aceptas estos términos.
 
-1. **Qué es la app.** La app es un reproductor no oficial, gratuito y de código abierto para Roku, hecho por una desarrolladora independiente, con permiso de los desarrolladores de Nuvio para usar el nombre y los logos de Nuvio. No está hecha, respaldada ni apoyada por Roku.
+1. **Qué es la app.** La app es un reproductor no oficial, gratuito y de código abierto para Roku, hecho por una desarrolladora independiente. No está hecha, respaldada ni apoyada por Roku.
 2. **La app no tiene contenido propio.** No aloja, sube, guarda ni distribuye películas, series ni canales, y no trae ningún addon ni fuente. Todo lo que ves viene de addons, cuentas y servidores que tú mismo agregas.
 3. **Tu responsabilidad.** Eres responsable de lo que agregas y ves, y de tener derecho a verlo. Usa solo addons, cuentas y servidores que sean legales donde vives y que tengas permiso de usar. No uses la app para ver contenido que viole los derechos de otros.
 4. **Servicios de terceros.** Los addons, Nuvio, Trakt, Simkl, MDBList, TMDB, los servicios debrid, los servidores multimedia y los demás servicios a los que se conecta la app son de sus dueños y tienen sus propios términos. La desarrolladora no los controla y no es responsable de ellos.
