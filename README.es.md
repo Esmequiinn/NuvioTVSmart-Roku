@@ -179,6 +179,9 @@ Algunas funciones todavía no se han probado. Si pruebas alguna de las marcadas 
 | Ocultar spoilers en episodios no vistos | ⚠️ Sin probar |
 | Botón Aleatorio en series | ✅ Funciona |
 | Calificación de cada episodio en la lista de temporadas | ✅ Funciona |
+| Reloj de 24 horas | ⚠️ Sin probar |
+| Fecha de estreno completa en la ficha de películas | ⚠️ Sin probar |
+| Versión de la tienda de Roku (aviso de novedades, abrir desde la búsqueda de Roku) | ⚠️ Sin probar |
 
 ### Limitaciones conocidas
 
@@ -275,4 +278,5 @@ Los reportes de errores, problemas, ideas y sugerencias son muy bienvenidos. Abr
 - Mejoras de subtítulos, debrid y TorBox por [@BenedettiLucca](https://github.com/BenedettiLucca) ([PR #32](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/32)).
 - Arreglo de catálogos en Descubrir por [@JoshRob297](https://github.com/JoshRob297) ([PR #33](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/33)).
 - Arreglo del inicio que se volvía a cargar una y otra vez después de elegir un perfil por [@Tvpstone](https://github.com/Tvpstone) ([PR #42](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/42)).
+- Idea del reloj de 24 horas de [@mackay508](https://github.com/mackay508) ([PR #43](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/43)).
 - Con licencia [GNU General Public License v3.0](LICENSE).

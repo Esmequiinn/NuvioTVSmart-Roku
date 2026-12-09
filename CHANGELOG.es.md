@@ -4,6 +4,18 @@ Aquí están todos los cambios importantes de Nuvio TV para Roku. Este registro 
 
 [English](CHANGELOG.md) · **Español**
 
+## [0.2.1] - 2026-12-08
+
+### Agregado
+- **Reloj de 24 horas** en **Ajustes → Reproducción**. Cambia todos los relojes del canal: el del reproductor, la hora en que termina una película, y TV en vivo y su guía. Viene apagado. Idea de [@mackay508](https://github.com/mackay508) ([PR #43](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/43)).
+- **Fecha de estreno completa** en **Ajustes → Diseño → Ficha de películas**: la ficha de las películas muestra la fecha de estreno completa (por ejemplo "5 dic 2025") en lugar de solo el año. Viene prendida, igual que en Nuvio, y se sincroniza con tu cuenta de Nuvio.
+
+### Cambiado
+- El canal se prepara para la tienda de canales de Roku. Si lo instalas desde la tienda, después de cada actualización verás un aviso de "Nuvio TV se actualizó" con las novedades, en lugar del aviso que te pide descargar un zip. Las versiones instaladas por sideload siguen con el aviso de nueva versión de siempre.
+- Si abres una película o serie desde la búsqueda de Roku o desde otro lugar de tu Roku, el canal abre su pantalla de detalles. Nunca empieza a reproducir solo.
+- Los cuadros de texto, como el de Buscar, usan el teclado estándar de Roku, así que en los controles con micrófono también puedes escribir con tu voz.
+- La página del registro (`http://IP_DE_TU_ROKU:8888/log`) ahora anota cuando el Roku avisa que se está quedando sin memoria.
+
 ## [0.2.0] - 2026-11-30
 
 ### Agregado

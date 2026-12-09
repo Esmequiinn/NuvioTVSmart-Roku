@@ -148,17 +148,17 @@ Some features haven't been tried yet. If you test any of the **Not tested yet** 
 | More like this and collection in details | ✅ Working |
 | TorBox and Premiumize (cached torrents) | ✅ Working |
 | Jellyfin and Emby | ✅ Working |
-| Plex | ✅ Working |
+| Plex | ⚠️ Not tested yet |
 | Simkl as Continue Watching source | ⚠️ Not tested yet |
 | IPTV edition (M3U, Xtream, guide, favorites) | ✅ Working |
 | IPTV movies and series (home rows, See all, search, details and Fix match) | ⚠️ Not tested yet |
-| Browse the guide from the IPTV channel bar | ✅ Working |
+| Browse the guide from the IPTV channel bar | ⚠️ Not tested yet |
 | Screen zoom in the player and in IPTV | ⚠️ Not tested yet |
 | See all for Jellyfin, Emby and Plex libraries, and Your servers in Library | ⚠️ Not tested yet |
-| Trakt, Simkl and MDBList separate for each profile | ✅ Working |
-| Share an IPTV list with chosen profiles | ✅ Working |
+| Trakt, Simkl and MDBList separate for each profile | ⚠️ Not tested yet |
+| Share an IPTV list with chosen profiles | ⚠️ Not tested yet |
 | Performance mode (Automatic, Light, Normal) | ⚠️ Not tested yet |
-| IPTV Lite edition | ✅ Working |
+| IPTV Lite edition | ⚠️ Not tested yet |
 | Cloud library (TorBox, Premiumize, Real-Debrid) | ⚠️ Not tested yet |
 | Ratings (Trakt, Simkl, MDBList) | ✅ Working |
 | Continue Watching options | ✅ Working |
@@ -174,11 +174,14 @@ Some features haven't been tried yet. If you test any of the **Not tested yet** 
 | Modern and collapsed sidebar | ✅ Working |
 | Custom accent color | ✅ Working |
 | Ambient mode | ✅ Working |
-| Remember last profile | ✅ Working |
+| Remember last profile | ⚠️ Not tested yet |
 | Audio support check and stereo-only filter | ✅ Working |
 | Hide spoilers on unwatched episodes | ⚠️ Not tested yet |
 | Shuffle button on series | ✅ Working |
 | Episode ratings in the season list | ✅ Working |
+| 24-hour clock | ⚠️ Not tested yet |
+| Full release date on the movie page | ⚠️ Not tested yet |
+| Roku Channel Store version (what's new notice, opening from Roku search) | ⚠️ Not tested yet |
 
 ### Known limitations
 
@@ -275,5 +278,6 @@ Bug reports, problems, ideas and feature requests are all very welcome. Open an 
 - Subtitle, debrid and TorBox improvements by [@BenedettiLucca](https://github.com/BenedettiLucca) ([PR #32](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/32)).
 - Discover catalogs fix by [@JoshRob297](https://github.com/JoshRob297) ([PR #33](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/33)).
 - Fix for the home loading over and over after picking a profile by [@Tvpstone](https://github.com/Tvpstone) ([PR #42](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/42)).
+- 24-hour clock idea by [@mackay508](https://github.com/mackay508) ([PR #43](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/43)).
 - Licensed under the [GNU General Public License v3.0](LICENSE).
 - Thanks to everyone who reports bugs and tests new versions.
