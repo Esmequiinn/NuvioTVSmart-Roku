@@ -27,6 +27,11 @@ sub onInfo()
     v = info.version
     if v = invalid then v = ""
     m.version.text = L("Versión ") + v
+    if info.whatsNew = true
+        m.title.text = L("Nuvio TV se actualizó")
+    else
+        m.title.text = L("Actualización disponible")
+    end if
     notes = info.notes
     if notes = invalid or notes = "" then notes = L("Sin cambios")
     m.notes.text = notes

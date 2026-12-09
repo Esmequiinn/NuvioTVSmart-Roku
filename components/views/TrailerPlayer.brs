@@ -16,7 +16,6 @@ sub onTrailer()
     m.loading.visible = true
     m.video.EnableCookies()
     m.video.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    m.video.InitClientCertificates()
     m.video.content = content
     m.video.control = "play"
     m.video.setFocus(true)
