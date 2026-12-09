@@ -60,7 +60,6 @@ sub execute()
             xfer.EnableEncodings(true)
             if LCase(Left(job.url, 6)) = "https:"
                 xfer.SetCertificatesFile("common:/certs/ca-bundle.crt")
-                xfer.InitClientCertificates()
             end if
             if xfer.AsyncGetToFile(job.path + ".part")
                 job.xfer = xfer

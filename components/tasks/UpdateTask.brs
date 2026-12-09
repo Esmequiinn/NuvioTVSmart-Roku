@@ -27,11 +27,24 @@ function Upd_Check() as object
             end if
         end if
     end for
-    if best = invalid then return {}
     local = Upd_Parts(CreateObject("roAppInfo").GetVersion())
-    if not Upd_Newer(bestParts, local) then return {}
+    if m.top.store
+        best = invalid
+        for each rel in list
+            if best = invalid and type(rel) = "roAssociativeArray" and not Bool_Of(rel.draft, false)
+                parts = Upd_Parts(Str_Of(rel.tag_name))
+                if parts.Count() = 0 then parts = Upd_Parts(Str_Of(rel.name))
+                if parts.Count() > 0 and not Upd_Newer(parts, local) and not Upd_Newer(local, parts)
+                    best = rel
+                    bestParts = parts
+                end if
+            end if
+        end for
+    end if
+    if best = invalid then return {}
+    if not m.top.store and not Upd_Newer(bestParts, local) then return {}
     tag = Str_Of(best.tag_name)
-    if tag <> "" and tag = m.top.seen then return {}
+    if not m.top.store and tag <> "" and tag = m.top.seen then return {}
     version = Upd_Join(bestParts)
     lang = m.top.lang
     notes = ""
@@ -45,6 +58,7 @@ function Upd_Check() as object
         translated = Upd_Translate(notes, lang)
         if translated <> "" then notes = translated
     end if
+    if m.top.store then return { tag: tag, version: version, notes: Str_Glyphs(notes), url: "", whatsNew: true }
     return { tag: tag, version: version, notes: Str_Glyphs(notes), url: Str_Of(best.html_url) }
 end function
 
