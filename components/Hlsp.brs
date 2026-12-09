@@ -24,7 +24,6 @@ function Hlsp_Transfer(url as string, headers as dynamic, port as object) as obj
     if not hasAgent then t.AddHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36")
     if LCase(Left(url, 6)) = "https:"
         t.SetCertificatesFile("common:/certs/ca-bundle.crt")
-        t.InitClientCertificates()
     end if
     return t
 end function

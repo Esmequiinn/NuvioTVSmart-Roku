@@ -781,7 +781,7 @@ function Nuvio_Hex(v as dynamic) as string
 end function
 
 function Nuvio_LayoutFlags() as object
-    return { heroFull: "modern_hero_full_screen_backdrop", classicGradient: "classic_focus_gradient_enabled", heroSection: "hero_section_enabled", posterLabels: "poster_labels_enabled", hideUnreleased: "hide_unreleased_content", navModern: "modern_sidebar_enabled", navBlur: "modern_sidebar_blur_enabled", navCollapsed: "sidebar_collapsed_by_default" }
+    return { heroFull: "modern_hero_full_screen_backdrop", classicGradient: "classic_focus_gradient_enabled", heroSection: "hero_section_enabled", posterLabels: "poster_labels_enabled", hideUnreleased: "hide_unreleased_content", fullDate: "show_full_release_date", navModern: "modern_sidebar_enabled", navBlur: "modern_sidebar_blur_enabled", navCollapsed: "sidebar_collapsed_by_default" }
 end function
 
 function Nuvio_KeyList(v as dynamic) as dynamic
@@ -993,6 +993,7 @@ sub Nuvio_MapFeatures(prefs as object, f as object, integ as object, pid as stri
         Nuvio_SetBool(prefs, "heroSection", ly.hero_section_enabled)
         Nuvio_SetBool(prefs, "posterLabels", ly.poster_labels_enabled)
         Nuvio_SetBool(prefs, "hideUnreleased", ly.hide_unreleased_content)
+        Nuvio_SetBool(prefs, "fullDate", ly.show_full_release_date)
         Nuvio_SetBool(prefs, "navModern", ly.modern_sidebar_enabled)
         Nuvio_SetBool(prefs, "navBlur", ly.modern_sidebar_blur_enabled)
         Nuvio_SetBool(prefs, "navCollapsed", ly.sidebar_collapsed_by_default)

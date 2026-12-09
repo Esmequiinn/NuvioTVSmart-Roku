@@ -14,7 +14,6 @@ function Http_Transfer(url as string, port as object, ua = "" as string) as obje
     end if
     if LCase(Left(url, 6)) = "https:"
         t.SetCertificatesFile("common:/certs/ca-bundle.crt")
-        t.InitClientCertificates()
     end if
     return t
 end function

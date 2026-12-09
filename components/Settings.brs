@@ -35,7 +35,7 @@ function Set_SubLangs() as object
 end function
 
 function Set_Toggles() as object
-    return { forcedSubs: true, openSubs: true, autoNext: true, pauseOverlay: true, clock: true, reuseLink: true, bingeNext: true, bingeReuse: true, sizeBadges: true, addonLogo: true, fusionBadges: true, expandPoster: true, expandTrailer: true, expandMuted: true, trailerButton: true, trailerAutoplay: true, rokuSafe: true, skipIntro: true, autoSkipIntro: true, autoSkipRecap: true, autoSkipOutro: true, autoSkipCredits: true, preloadNext: true, bingeFallback: true, stillWatching: true, postPlay: true, parentalGuide: true, stripSdh: true, onlyPrefSubs: true, customSubs: true, subBold: true, playerStats: true, loadDetails: true, hideSpoilers: true, shuffleButton: true, audioSafe: true, stereoOnly: true, sourceFailover: true, ambientOn: true, heroFull: true, classicGradient: true, posterLabels: true, homeRatings: true, navModern: true, navBlur: true, navCollapsed: true }
+    return { forcedSubs: true, openSubs: true, autoNext: true, pauseOverlay: true, clock: true, clock24: true, fullDate: true, reuseLink: true, bingeNext: true, bingeReuse: true, sizeBadges: true, addonLogo: true, fusionBadges: true, expandPoster: true, expandTrailer: true, expandMuted: true, trailerButton: true, trailerAutoplay: true, rokuSafe: true, skipIntro: true, autoSkipIntro: true, autoSkipRecap: true, autoSkipOutro: true, autoSkipCredits: true, preloadNext: true, bingeFallback: true, stillWatching: true, postPlay: true, parentalGuide: true, stripSdh: true, onlyPrefSubs: true, customSubs: true, subBold: true, playerStats: true, loadDetails: true, hideSpoilers: true, shuffleButton: true, audioSafe: true, stereoOnly: true, sourceFailover: true, ambientOn: true, heroFull: true, classicGradient: true, posterLabels: true, homeRatings: true, navModern: true, navBlur: true, navCollapsed: true }
 end function
 
 function Set_Minutes(v as integer) as string
@@ -321,6 +321,7 @@ function Settings_Model() as object
     playback.rows.Push(Set_Header(L("General")))
     playback.rows.Push(Set_Toggle("pauseOverlay", L("Pantalla de pausa"), L("Aparece después de unos segundos en pausa."), Bool_Of(Set_Pref(prefs, defaults, "pauseOverlay"), true)))
     playback.rows.Push(Set_Toggle("clock", L("Reloj en el reproductor"), "", Bool_Of(Set_Pref(prefs, defaults, "clock"), true)))
+    playback.rows.Push(Set_Toggle("clock24", L("Formato de 24 horas"), L("Usa el formato de 24 horas en todos los relojes."), Bool_Of(Set_Pref(prefs, defaults, "clock24"), false)))
     playback.rows.Push(Set_Toggle("rokuSafe", L("Priorizar fuentes compatibles con Roku"), L("La reproducción automática nunca elige fuentes que tu Roku no puede reproducir (HEVC, 4K o Dolby Vision según tu modelo y tu tele) y deja al final los REMUX con audio TrueHD o DTS-HD."), Bool_Of(Set_Pref(prefs, defaults, "rokuSafe"), true)))
     playback.rows.Push(Set_Header(L("Audio de tu Roku")))
     playback.rows.Push(Set_Info("audioCaps", L("Lo que tu Roku puede reproducir"), Set_DeviceInfo().audio, ""))
@@ -417,6 +418,8 @@ function Settings_Model() as object
     sources.rows.Push(Set_Toggle("fusionBadges", L("Badges Fusion"), fusionDesc, Bool_Of(Set_Pref(prefs, defaults, "fusionBadges"), true)))
 
     trailers = layout
+    trailers.rows.Push(Set_Header(L("Ficha de películas")))
+    trailers.rows.Push(Set_Toggle("fullDate", L("Fecha de estreno completa"), L("En las películas, muestra la fecha de estreno completa en lugar de solo el año."), Bool_Of(Set_Pref(prefs, defaults, "fullDate"), true)))
     trailers.rows.Push(Set_Header(L("Ficha de series")))
     trailers.rows.Push(Set_Toggle("hideSpoilers", L("Ocultar spoilers"), L("En los episodios que no has visto, la imagen se ve borrosa y no se muestra la descripción."), Bool_Of(Set_Pref(prefs, defaults, "hideSpoilers"), false)))
     trailers.rows.Push(Set_Toggle("shuffleButton", L("Botón Aleatorio"), L("Aparece en la ficha de las series y reproduce un episodio al azar."), Bool_Of(Set_Pref(prefs, defaults, "shuffleButton"), true)))

@@ -677,6 +677,9 @@ end function
 function Fmt_Clock(dt as object) as string
     h = dt.GetHours()
     mins = dt.GetMinutes()
+    if m.global <> invalid and m.global.hasField("clock24") and m.global.clock24 = true
+        return Right("0" + h.ToStr(), 2) + ":" + Right("0" + mins.ToStr(), 2)
+    end if
     suffix = L("a. m.")
     if h >= 12 then suffix = L("p. m.")
     h = h mod 12

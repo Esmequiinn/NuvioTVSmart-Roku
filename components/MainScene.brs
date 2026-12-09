@@ -98,7 +98,7 @@ sub init()
     m.searchFocus = "keyboard"
     m.searchRoot = CreateObject("roSGNode", "ContentNode")
 
-    m.global.addFields({ accent: "0x7C4DFFFF" })
+    m.global.addFields({ accent: "0x7C4DFFFF", clock24: false })
     m.global.addField("focusCard", "node", true)
     m.global.addFields({ expandShift: 0.0, expandIndex: -1, syncDirty: 0, corners: "auto", uiAct: "", iptvGen: 0 })
     Mask_Global()
@@ -199,6 +199,7 @@ sub init()
     else
         Profile_Startup()
     end if
+    if m.auth.visible or m.profiles.visible then Launch_Done()
     startQuietSync()
     Update_Start()
     m.uiClock = CreateObject("roTimespan")
@@ -216,6 +217,8 @@ sub Log_Start()
     osText = ""
     if type(os) = "roAssociativeArray" then osText = Str_Of(os.major) + "." + Str_Of(os.minor) + "." + Str_Of(os.revision)
     mem = Dbg_Mem()
+    mon = CreateObject("roAppMemoryMonitor")
+    if mon <> invalid then mem = mem + " limit=" + Str_Any(mon.GetChannelMemoryLimit()) + " used=" + Str_Any(mon.GetMemoryLimitPercent()) + "%"
     lite = ""
     if App_Lite() then lite = " lite"
     Dbg_Log("start " + App_Version() + " " + App_Edition() + lite + "  " + Str_Of(dev.GetModelDisplayName()) + " (" + Str_Of(dev.GetModel()) + ")  os=" + osText + "  gfx=" + Str_Of(dev.GetGraphicsPlatform()) + "  light=" + Perf_Light().ToStr() + " mode=" + Perf_Mode() + mem)
@@ -275,6 +278,7 @@ sub applyTheme()
     if m.disc <> invalid then Disc_Location()
     m.accent = "0x" + m.prefs.accent + "FF"
     m.global.accent = m.accent
+    m.global.clock24 = Bool_Of(St_Pref("clock24"), false)
     m.list.accent = m.accent
     m.settings.accent = m.accent
     m.details.accent = m.accent
@@ -424,6 +428,7 @@ sub Profile_Enter(pid as string)
         startQuietSync()
     else
         focusCurrent()
+        Deep_Try()
     end if
 end sub
 
@@ -534,8 +539,10 @@ sub onCatalogsLoaded_Run(event as object)
         m.homeRows.visible = false
         m.hero.visible = false
         showEmptyState(task.addonCount, task.failed)
+        Launch_Done()
     end if
     if m.page = "library" then buildLibrary()
+    Deep_Try()
 end sub
 
 function Home_RowKey(row as object) as string
@@ -696,6 +703,7 @@ sub Home_Show(content as object)
 end sub
 
 sub Home_Show_Run(content as object)
+    Launch_Done()
     Poster_Localize(content)
     content = Home_Decorate(content)
     Home_KeepCw(content)
@@ -1227,9 +1235,13 @@ function Cw_HeroLine(item as object, meta as dynamic) as string
     return parts.Join("  ·  ")
 end function
 
-function Meta_Line(kind as string, meta as object) as string
+function Meta_Line(kind as string, meta as object, full = false as boolean) as string
     parts = [TypeLabel(kind)]
     year = Str_Of(meta.releaseInfo)
+    if full and LCase(kind) = "movie"
+        day = CreateObject("roRegex", "^(\d{4}-\d{2}-\d{2})", "").Match(Str_Of(meta.released).Trim())
+        if day.Count() > 1 then year = Fmt_Date(day[1])
+    end if
     if year <> "" then parts.Push(year)
     if type(meta.genres) = "roArray" and meta.genres.Count() > 0 then parts.Push(meta.genres.Join(", "))
     runtime = Str_Of(meta.runtime)
@@ -1312,6 +1324,44 @@ sub cancelBusy()
     focusCurrent()
 end sub
 
+sub onMemWarning()
+    Dbg_Log("memory warning" + Dbg_Mem())
+end sub
+
+sub Launch_Done()
+    if Bool_Of(m.launchDone, false) then return
+    m.launchDone = true
+    m.top.signalBeacon("AppLaunchComplete")
+end sub
+
+sub onDeepLink()
+    m.lastAct = "onDeepLink"
+    info = m.top.deepLink
+    if type(info) <> "roAssociativeArray" or Str_Any(info.contentId) = "" then return
+    m.pendingDeep = info
+    Deep_Try()
+end sub
+
+sub Deep_Try()
+    d = m.pendingDeep
+    if d = invalid then return
+    if m.profiles.visible or m.auth.visible or m.pinPad.visible or not Bool_Of(m.homeLoaded, false) then return
+    m.pendingDeep = invalid
+    id = Str_Any(d.contentId).Trim()
+    mt = LCase(Str_Any(d.mediaType))
+    base = id
+    parts = id.Split(":")
+    if parts.Count() >= 3 and Left(id, 2) = "tt" then base = parts[0]
+    kind = "movie"
+    if mt = "series" or mt = "season" or mt = "episode" or base <> id then kind = "series"
+    if m.player.visible then closePlayer(true)
+    item = CreateObject("roSGNode", "ContentNode")
+    item.title = ""
+    item.addFields({ itemType: kind, metaId: base, videoId: "", background: "", metaLine: "", episodeLabel: "", progress: 0.0, logo: "", rating: "", fallback: "", portrait: "" })
+    closeDetails(false)
+    openDetails(item)
+end sub
+
 sub onExternalInput()
     m.lastAct = "onExternalInput"
     info = m.top.externalInput
@@ -1373,7 +1423,7 @@ end sub
 sub showKeyboard(kind as string, title as string, text as string, data as object)
     m.kbKind = kind
     m.kbData = data
-    dlg = CreateObject("roSGNode", "KeyboardDialog")
+    dlg = CreateObject("roSGNode", "StandardKeyboardDialog")
     dlg.title = title
     dlg.buttons = [L("Aceptar"), L("Cancelar")]
     dlg.observeFieldScoped("buttonSelected", "onKeyboardButton")
@@ -1381,8 +1431,11 @@ sub showKeyboard(kind as string, title as string, text as string, data as object
     Gif_Hide()
     m.top.dialog = dlg
     dlg.text = text
-    dlg.keyboard.textEditBox.maxTextLength = 600
-    dlg.keyboard.textEditBox.cursorPosition = Len(text)
+    editBox = dlg.textEditBox
+    if editBox <> invalid
+        editBox.maxTextLength = 600
+        editBox.cursorPosition = Len(text)
+    end if
 end sub
 
 sub onKeyboardButton()
@@ -1712,7 +1765,15 @@ sub onLogoFound(event as object)
 end sub
 
 sub Update_Start()
+    store = not CreateObject("roAppInfo").IsDev()
+    if store
+        cur = CreateObject("roAppInfo").GetVersion()
+        prev = Str_Of(St_Get("lastVersion", ""))
+        St_Set("lastVersion", cur)
+        if prev = "" or prev = cur then return
+    end if
     m.updateTask = CreateObject("roSGNode", "UpdateTask")
+    m.updateTask.store = store
     m.updateTask.lang = Str_Of(m.global.uiLang)
     m.updateTask.seen = Str_Of(St_Get("updateSeen", ""))
     m.updateTask.observeField("result", "onUpdateResult")

@@ -150,7 +150,7 @@ sub onDetailsMeta(event as object)
         logo: m.ctx.logo
         background: m.ctx.background
         rating: Str_Of(meta.imdbRating)
-        metaLine: m.ctx.metaLine
+        metaLine: Meta_Line(m.ctx.kind, meta, Bool_Of(St_Pref("fullDate"), true))
         description: m.ctx.description
         ratings: meta.ratings
     }
@@ -1374,7 +1374,6 @@ sub launchAttempt()
     video.control = "stop"
     video.EnableCookies()
     video.SetCertificatesFile("common:/certs/ca-bundle.crt")
-    video.InitClientCertificates()
     video.content = content
     video.control = "play"
     m.ctx.launchedAt = CreateObject("roTimespan")

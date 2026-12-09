@@ -2,6 +2,8 @@
 <component name="MainScene" extends="Scene">
     <interface>
         <field id="externalInput" type="assocarray" alwaysNotify="true" onChange="onExternalInput" />
+        <field id="deepLink" type="assocarray" alwaysNotify="true" onChange="onDeepLink" />
+        <field id="memWarning" type="boolean" alwaysNotify="true" onChange="onMemWarning" />
         <field id="exitApp" type="boolean" />
     </interface>
     <script type="text/brightscript" uri="pkg:/components/Config.brs" />
