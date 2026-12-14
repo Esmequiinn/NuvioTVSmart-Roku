@@ -246,6 +246,7 @@ end function
 sub Conn_Run(mode as string, params as object, busyText as string)
     showBusy(busyText)
     m.connTask = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(m.connTask)
     m.connTask.mode = mode
     m.connTask.params = params
     m.connTask.observeField("result", "onConnDone")

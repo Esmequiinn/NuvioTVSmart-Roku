@@ -2,6 +2,7 @@ sub Rate_Refresh(force as boolean)
     if Rate_Source(St_Integrations()) = "" then return
     if m.rateLoadTask <> invalid then return
     m.rateLoadTask = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(m.rateLoadTask)
     m.rateLoadTask.mode = "rateLoad"
     m.rateLoadTask.params = { force: force }
     m.rateLoadTask.observeField("result", "onRateLoaded")
@@ -69,6 +70,7 @@ sub Rate_Choose(choice as string, data as dynamic)
     rating = choice.ToInt()
     params = { kind: data.kind, metaId: data.metaId, season: data.season, episode: data.episode, rating: rating }
     m.rateTask = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(m.rateTask)
     m.rateTask.mode = "rateSend"
     m.rateTask.params = params
     m.rateTask.observeField("result", "onRateSent")
