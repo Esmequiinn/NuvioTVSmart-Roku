@@ -1834,6 +1834,7 @@ sub scrobble(action as string)
     progress = 0.0
     if video.duration > 0 then progress = video.position * 100.0 / video.duration
     task = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(task)
     task.mode = "scrobble"
     task.params = { action: action, imdb: m.ctx.imdb, isShow: isSeries(), season: ToInt(m.ctx.epSeason, -1), episode: ToInt(m.ctx.epEpisode, -1), progress: progress }
     task.control = "RUN"
@@ -2040,6 +2041,7 @@ end sub
 sub startTrailerLookup(meta as object)
     if not Bool_Of(St_Pref("trailerButton"), true) and not Bool_Of(St_Pref("trailerAutoplay"), false) then return
     task = CreateObject("roSGNode", "TrailerTask")
+    St_ObserveTask(task)
     task.imdb = Str_Of(m.ctx.imdb)
     task.kind = Str_Of(m.ctx.kind)
     task.localYt = meta.trailerLocal
@@ -2055,6 +2057,7 @@ sub onTrailerFound(event as object)
     m.lastAct = "onTrailerFound"
     task = event.getRoSGNode()
     if m.trailerTask = invalid or not task.isSameNode(m.trailerTask) then return
+    St_ApplyTaskChanges(task)
     m.trailerTask = invalid
     r = task.result
     if r = invalid or Str_Of(r.url) = "" or not m.detailsOpen or task.tag <> m.ctx.metaId then return

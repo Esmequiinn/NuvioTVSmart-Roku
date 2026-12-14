@@ -31,6 +31,7 @@ sub Auth_StartQr()
     m.auth.code = ""
     m.auth.status = L("Generando QR...")
     m.authTask = CreateObject("roSGNode", "AccountTask")
+    St_ObserveTask(m.authTask)
     m.authTask.mode = "nuvioQrStart"
     m.authTask.observeField("result", "onAuthStarted")
     m.authTask.control = "RUN"
