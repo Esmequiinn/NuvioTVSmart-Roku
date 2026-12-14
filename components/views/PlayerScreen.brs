@@ -1317,9 +1317,13 @@ sub openSubsLang(langKey as string, fallbackFocus = -1 as integer)
         if t.sourceType = "internal"
             tags.Push(L("Integrado"))
         else if t.sourceType = "server"
+            tags.Push(L("Externo"))
             tags.Push(L("Servidor"))
         else if t.sourceType = "stream"
+            tags.Push(L("Externo"))
             tags.Push(L("Fuente"))
+        else
+            tags.Push(L("Externo"))
         end if
         if Bool_Of(t.forced, false) then tags.Push(L("Forzados"))
         if Bool_Of(t.sdh, false) then tags.Push("SDH")
