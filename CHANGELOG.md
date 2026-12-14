@@ -4,14 +4,14 @@ All notable changes to Nuvio TV for Roku are listed here. This changelog only co
 
 **English** · [Español](CHANGELOG.es.md)
 
-## [0.2.1] - 2026-12-08
+## [0.2.1] - 2026-12-14
 
 ### Added
 - **24-hour clock** in **Settings → Playback**. It changes every clock in the channel: the player, the time a movie ends, and Live TV and its guide. It's off by default. Idea by [@mackay508](https://github.com/mackay508) ([PR #43](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/43)).
 - **Full release date** in **Settings → Layout → Movie page**: the movie page shows the full release date (for example "5 Dec 2025") instead of only the year. It's on by default, like in Nuvio, and it syncs with your Nuvio account.
 
 ### Changed
-- The channel is getting ready for the Roku Channel Store. If you install it from the store, after each update you'll see a "Nuvio TV was updated" notice with what's new, instead of the notice that asks you to download a zip. Sideloaded versions keep the usual new version notice.
+- **Nuvio TV is now on the [Roku Channel Store](https://channelstore.roku.com/details/ecc53316c7c9f9a329cd5c50a61d9e13:037650bde6a51ccb99e22852d4b0b62e/nuvio-tv).** You can also find it by searching "Nuvio TV" in the Streaming Store on your Roku. The store has the regular edition and it updates by itself. After each update you'll see a "Nuvio TV was updated" notice with what's new, instead of the notice that asks you to download a zip. Sideloaded versions, like the IPTV editions, keep the usual new version notice.
 - If you open a movie or series from Roku search or from another place on your Roku, the channel opens its details page. It never starts playing by itself.
 - Text boxes like Search use the standard Roku keyboard, so on remotes with a microphone you can also type with your voice.
 - The log page (`http://YOUR_ROKU_IP:8888/log`) now notes when the Roku warns that it's running low on memory.

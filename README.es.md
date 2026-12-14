@@ -16,7 +16,9 @@
 
 </div>
 
-Este es un canal de Roku no oficial basado en [Nuvio](https://github.com/NuvioMedia). Está en **beta**: la versión actual es la **0.1.7**. Te permite explorar y reproducir contenido de addons estilo Stremio en cualquier Roku TV o stick de Roku.
+Este es un canal de Roku no oficial basado en [Nuvio](https://github.com/NuvioMedia). Está en **beta**: la versión actual es la **0.2.1**. Te permite explorar y reproducir contenido de addons estilo Stremio en cualquier Roku TV o stick de Roku.
+
+**Nuvio TV ya está en la [tienda de canales de Roku](https://channelstore.roku.com/es-mx/details/ecc53316c7c9f9a329cd5c50a61d9e13:037650bde6a51ccb99e22852d4b0b62e/nuvio-tv).** También la encuentras si buscas "Nuvio TV" en la Tienda de streaming de tu Roku.
 
 > **Esta no es una app oficial de Nuvio** y no está afiliada ni respaldada por el equipo de Nuvio. No aloja, guarda ni distribuye ningún contenido. Todo lo que ves viene de los addons que instalas.
 
@@ -199,7 +201,17 @@ Algunas funciones todavía no se han probado. Si pruebas alguna de las marcadas 
 
 ## Instalación
 
-El canal se instala con el Modo Desarrollador de Roku (sideload). Solo tienes que activarlo una vez.
+### Desde la tienda de canales de Roku (recomendado)
+
+1. En tu Roku, entra a la **Tienda de streaming** (o a **Buscar**) y busca **Nuvio TV**. También puedes abrir la [página de Nuvio TV en la tienda de canales de Roku](https://channelstore.roku.com/es-mx/details/ecc53316c7c9f9a329cd5c50a61d9e13:037650bde6a51ccb99e22852d4b0b62e/nuvio-tv) en tu celular o computadora y agregarla desde ahí con tu cuenta de Roku.
+2. Elige **Agregar app**. Nuvio TV aparece en el inicio de tu Roku.
+3. **Para actualizar.** La versión de la tienda se actualiza sola. Después de cada actualización verás un aviso de "Nuvio TV se actualizó" con las novedades.
+
+En la tienda está la edición normal. Las ediciones IPTV (TV en vivo con M3U y Xtream) solo se instalan por sideload.
+
+### Por sideload (Modo Desarrollador)
+
+Úsalo para las ediciones IPTV o para probar versiones nuevas antes de que lleguen a la tienda. Solo tienes que activar el Modo Desarrollador una vez.
 
 1. **Descarga el canal.** Baja el `.zip` más reciente de la página de [Releases](../../releases). No lo descomprimas.
    Hay tres zips: `NuvioTV-Roku-<versión>-beta.zip` es el canal normal y `NuvioTV-Roku-<versión>-IPTV.zip` es el mismo canal con TV en vivo (M3U y Xtream). `NuvioTV-Roku-<versión>-IPTV-Lite.zip` es la edición IPTV para los Roku que se traban o se cierran con listas muy grandes. Instala solo uno.
