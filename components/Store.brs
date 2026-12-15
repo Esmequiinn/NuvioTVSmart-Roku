@@ -212,6 +212,7 @@ function St_DeleteProfile(pid as string) as boolean
     St_Set("profiles", profiles)
     St_Remove("addons_" + pid)
     St_Remove("prefs_" + pid)
+    St_Remove("subLangMigrated_" + pid)
     St_Remove("progress_" + pid)
     St_Remove("library_" + pid)
     St_Remove("integ_" + pid)
@@ -319,6 +320,15 @@ function St_Prefs() as object
     p = St_Get(St_PrefsKey(), invalid)
     if type(p) <> "roAssociativeArray" then p = {}
     p = St_CaseFix(p, St_PlayerDefaults(), true)
+    migrationKey = "subLangMigrated_" + St_ActiveProfile().id
+    if St_Get(migrationKey, false) <> true
+        if p.subLang = "spa"
+            p.subLang = "system"
+            St_Set(St_PrefsKey(), p)
+        end if
+        ' Do not overwrite a later explicit choice of Spanish.
+        St_Set(migrationKey, true)
+    end if
     if not IsStr(p.accent) then p.accent = "7C5CFF"
     p.rowSize = ToInt(p.rowSize, 40)
     if p.rowSize < 10 then p.rowSize = 40
@@ -978,7 +988,7 @@ function St_PlayerDefaults() as object
         moreSource: "tmdb"
         audioLang: "system"
         audioLang2: "none"
-        subLang: "spa"
+        subLang: "system"
         subLang2: "off"
         forcedSubs: false
         openSubs: true
