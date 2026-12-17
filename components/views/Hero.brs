@@ -43,7 +43,7 @@ sub init()
 end sub
 
 sub layout()
-    m.global.setField("uiAct", "Hero.layout")
+    if m.global.hasField("uiAct") then m.global.setField("uiAct", "Hero.layout")
     if m.top.fullscreen
         m.backdrop.translation = [0, 0]
         m.backdrop.width = 1920
