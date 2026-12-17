@@ -28,6 +28,7 @@
     <script type="text/brightscript" uri="pkg:/components/Plex.brs" />
     <script type="text/brightscript" uri="pkg:/components/Connected.brs" />
     <script type="text/brightscript" uri="pkg:/components/Cloud.brs" />
+    <script type="text/brightscript" uri="pkg:/components/CloudProgress.brs" />
     <script type="text/brightscript" uri="pkg:/components/Ratings.brs" />
     <script type="text/brightscript" uri="pkg:/components/RatingsUi.brs" />
     <script type="text/brightscript" uri="pkg:/components/CloudUi.brs" />
