@@ -86,6 +86,7 @@ li.item:first-child{border-top:0}
     <button data-tab="addons" class="on">Addons</button>
     <button data-tab="iptv" id="iptvTab" style="display:none">TV en vivo</button>
     <button data-tab="catalogs">Cat&#225;logos</button>
+    <button data-tab="collections">Colecciones</button>
     <button data-tab="profiles">Perfiles</button>
     <button data-tab="settings">Ajustes</button>
     <button data-tab="account">Cuenta</button>
@@ -119,6 +120,18 @@ li.item:first-child{border-top:0}
       <ul id="catalogList"></ul>
       <button class="btn ghost small mt" id="refreshCats">Actualizar lista</button>
     </div>
+  </section>
+
+  <section id="collections">
+    <div class="card">
+      <h2>Nueva colecci&#243;n</h2>
+      <p class="hint" id="colHint"></p>
+      <div class="row">
+        <input id="colName" maxlength="60" placeholder="Nombre de la colecci&#243;n">
+        <button class="btn" id="addCol">Crear</button>
+      </div>
+    </div>
+    <div id="colList"></div>
   </section>
 
   <section id="profiles">
@@ -427,7 +440,73 @@ function render() {
   if (document.activeElement !== $('#customPoster')) $('#customPoster').value = pr.customPoster || '';
   $('#regexPreset').innerHTML = '<option value="">Preajustes de regex...</option>' + (state.presets || []).map(p => `<option value="${esc(p.p)}"${p.p === pr.autoplayRegex ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
   $('#badgeInfo').textContent = pr.badges ? pr.badges + ' badges activos en este perfil.' : 'Importa una URL de badges estilo Fusion (JSON). Si tienes badges en tu cuenta de Nuvio se traen solos al sincronizar.';
+  try { renderCollections(); } catch (e) {}
   $('#historyInfo').textContent = state.history ? state.history + (state.history === 1 ? ' t\u00edtulo en curso' : ' t\u00edtulos en curso') : 'Sin t\u00edtulos en curso';
+}
+
+let openFolder = '';
+
+function shapeName(v) {
+  return v === 'POSTER' ? 'P\u00f3ster' : v === 'LANDSCAPE' ? 'Horizontal' : 'Cuadrado';
+}
+
+function renderCollections() {
+  const busy = document.activeElement;
+  if (busy && $('#colList').contains(busy) && /INPUT|SELECT|TEXTAREA/.test(busy.tagName)) return;
+  const cols = state.collections || [];
+  $('#colHint').textContent = state.linked ? 'Los cambios se guardan tambi\u00e9n en tu cuenta de Nuvio, en el perfil que est\u00e1s usando.' : 'Inicia sesi\u00f3n en Nuvio para guardar las colecciones en tu cuenta. Por ahora se guardan solo en este Roku.';
+  const catOptions = '<option value="">Agregar cat\u00e1logo...</option>' + (state.catalogs || []).map(c => `<option value="${esc(c.key)}">${esc(c.name)} \u00b7 ${esc(c.kind)} \u00b7 ${esc(c.addon)}</option>`).join('');
+  $('#colList').innerHTML = cols.length ? cols.map((c, ci) => `
+    <div class="card">
+      <div class="row">
+        <div class="grow"><div class="name">${esc(c.title)}${c.pin ? '<span class="badge">ARRIBA</span>' : ''}</div><div class="meta">${c.folders.length === 1 ? '1 carpeta' : c.folders.length + ' carpetas'}</div></div>
+        <div class="tools">
+          <button class="icon" data-col-move="${esc(c.id)}" data-delta="-1" ${ci === 0 ? 'disabled' : ''} aria-label="Subir">&#8593;</button>
+          <button class="icon" data-col-move="${esc(c.id)}" data-delta="1" ${ci === cols.length - 1 ? 'disabled' : ''} aria-label="Bajar">&#8595;</button>
+          <button class="icon" data-col-rename="${esc(c.id)}" aria-label="Cambiar nombre">&#9998;</button>
+          <button class="icon danger" data-col-del="${esc(c.id)}" aria-label="Eliminar">&#10005;</button>
+        </div>
+      </div>
+      <div class="row mt"><label class="switch"><input type="checkbox" data-col-pin="${esc(c.id)}" ${c.pin ? 'checked' : ''}><span></span></label><span class="meta">Mostrar arriba en el inicio</span></div>
+      <ul class="mt">${c.folders.map((f, fi) => {
+        const key = c.id + '/' + f.id;
+        const open = openFolder === key;
+        return `<li class="item" style="flex-wrap:wrap">
+          <div class="grow"><div class="name">${f.emoji ? esc(f.emoji) + ' ' : ''}${esc(f.title)}</div><div class="meta">${shapeName(f.shape)} \u00b7 ${f.sources.length === 1 ? '1 fuente' : f.sources.length + ' fuentes'}</div></div>
+          <div class="tools">
+            <button class="icon" data-fld-move="${esc(key)}" data-delta="-1" ${fi === 0 ? 'disabled' : ''} aria-label="Subir">&#8593;</button>
+            <button class="icon" data-fld-move="${esc(key)}" data-delta="1" ${fi === c.folders.length - 1 ? 'disabled' : ''} aria-label="Bajar">&#8595;</button>
+            <button class="icon" data-fld-open="${esc(key)}" aria-label="Editar">&#9998;</button>
+            <button class="icon danger" data-fld-del="${esc(key)}" aria-label="Eliminar">&#10005;</button>
+          </div>
+          ${open ? `<div style="width:100%" data-fld-form="${esc(key)}">
+            <input class="mt" data-f="title" maxlength="60" placeholder="Nombre de la carpeta" value="${esc(f.title)}">
+            <input class="mt" data-f="cover" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Imagen de portada (URL, opcional)" value="${esc(f.cover)}">
+            <div class="row mt">
+              <input data-f="emoji" maxlength="4" style="flex:0 0 9em;width:9em;min-width:0" placeholder="Emoji (opcional)" value="${esc(f.emoji)}">
+              <select data-f="shape" style="flex:1;min-width:0">${['POSTER', 'LANDSCAPE', 'SQUARE'].map(v => `<option value="${v}"${(f.shape || 'SQUARE') === v ? ' selected' : ''}>${shapeName(v)}</option>`).join('')}</select>
+            </div>
+            <div class="row mt"><label class="switch"><input type="checkbox" data-f="hideTitle" ${f.hideTitle ? 'checked' : ''}><span></span></label><span class="meta">Ocultar el nombre en la portada</span></div>
+            <div class="row mt"><button class="btn" data-fld-save="${esc(key)}">Guardar carpeta</button></div>
+            <ul class="mt">${f.sources.length ? f.sources.map((s, si) => `<li class="item"><div class="grow"><div class="meta" style="white-space:normal">${esc(s)}</div></div><div class="tools"><button class="icon danger" data-src-del="${esc(key)}" data-index="${si}" aria-label="Quitar">&#10005;</button></div></li>`).join('') : '<li class="empty">Esta carpeta a\u00fan no tiene cat\u00e1logos.</li>'}</ul>
+            <select class="mt" data-src-add="${esc(key)}">${catOptions}</select>
+          </div>` : ''}
+        </li>`;
+      }).join('')}</ul>
+      <div class="row mt">
+        <input data-fld-name="${esc(c.id)}" maxlength="60" placeholder="Nombre de la nueva carpeta">
+        <button class="btn ghost" data-fld-add="${esc(c.id)}">Agregar</button>
+      </div>
+    </div>`).join('') : '<div class="card"><p class="empty">A\u00fan no tienes colecciones.</p></div>';
+}
+
+function colAct(op, extra) {
+  return act(Object.assign({action: 'collection', op: op}, extra || {}));
+}
+
+function splitKey(key) {
+  const i = key.indexOf('/');
+  return {col: key.slice(0, i), folder: key.slice(i + 1)};
 }
 
 function hostOf(url) {
@@ -439,7 +518,46 @@ $('#tabs').addEventListener('click', e => {
   if (!b) return;
   document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === b.dataset.tab));
-  if (b.dataset.tab === 'catalogs') load(true);
+  if (b.dataset.tab === 'catalogs' || b.dataset.tab === 'collections') load(true);
+});
+
+$('#addCol').addEventListener('click', async () => {
+  const title = $('#colName').value.trim();
+  if (!title) return toast('Escribe un nombre.', true);
+  if (await colAct('addCol', {title: title})) $('#colName').value = '';
+});
+
+$('#colList').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.colPin) colAct('pinCol', {col: t.dataset.colPin, value: t.checked});
+  else if (t.dataset.srcAdd && t.value) colAct('addSource', Object.assign(splitKey(t.dataset.srcAdd), {key: t.value}));
+});
+
+$('#colList').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.colMove) colAct('moveCol', {col: d.colMove, delta: +d.delta});
+  else if (d.colRename) {
+    const c = (state.collections || []).find(x => x.id === d.colRename) || {};
+    const title = prompt('Nuevo nombre de la colecci\u00f3n', c.title || '');
+    if (title && title.trim()) colAct('renameCol', {col: d.colRename, title: title.trim()});
+  } else if (d.colDel) {
+    if (confirm('\u00bfEliminar esta colecci\u00f3n y todas sus carpetas?')) colAct('delCol', {col: d.colDel});
+  } else if (d.fldAdd) {
+    const input = document.querySelector(`[data-fld-name="${CSS.escape(d.fldAdd)}"]`);
+    const title = input ? input.value.trim() : '';
+    if (!title) return toast('Escribe un nombre.', true);
+    colAct('addFolder', {col: d.fldAdd, title: title});
+  } else if (d.fldMove) colAct('moveFolder', Object.assign(splitKey(d.fldMove), {delta: +d.delta}));
+  else if (d.fldOpen) { openFolder = openFolder === d.fldOpen ? '' : d.fldOpen; renderCollections(); }
+  else if (d.fldDel) {
+    if (confirm('\u00bfEliminar esta carpeta?')) colAct('delFolder', splitKey(d.fldDel));
+  } else if (d.fldSave) {
+    const form = document.querySelector(`[data-fld-form="${CSS.escape(d.fldSave)}"]`);
+    const v = n => form.querySelector(`[data-f="${n}"]`);
+    colAct('editFolder', Object.assign(splitKey(d.fldSave), {title: v('title').value.trim(), cover: v('cover').value.trim(), emoji: v('emoji').value.trim(), shape: v('shape').value, hideTitle: v('hideTitle').checked}));
+  } else if (d.srcDel) colAct('delSource', Object.assign(splitKey(d.srcDel), {index: +d.index}));
 });
 
 $('#searchBtn').addEventListener('click', async () => {
