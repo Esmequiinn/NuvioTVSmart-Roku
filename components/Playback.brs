@@ -194,6 +194,7 @@ sub Details_Extra()
     if entry <> invalid then resumeId = Str_Of(entry.videoId)
     watched = St_Watched()
     fallbackThumb = Str_Of(m.ctx.background)
+    posterCount = 0
     if isSeries()
         for si = 0 to m.ctx.seasons.Count() - 1
             season = m.ctx.seasons[si]
@@ -221,8 +222,13 @@ sub Details_Extra()
                 eps.Push({ id: v.id, code: code, name: name, overview: overview, meta: parts.Join("  ·  "), thumb: thumb, progress: progress, watched: seen, s: ToInt(v.season, -1), rating: Rating_Text(v.rating), ratingSrc: Str_Of(v.ratingSrc), mine: mine })
                 if v.id = resumeId then extra.seasonIndex = si
             end for
-            extra.seasons.Push({ label: season.label, episodes: eps })
+            poster = ""
+            if type(meta.seasonPosters) = "roAssociativeArray" then poster = Str_Of(meta.seasonPosters["s" + ToInt(season.season, -1).ToStr()])
+            if poster <> "" then posterCount = posterCount + 1
+            if poster = "" then poster = Str_Of(m.ctx.poster)
+            extra.seasons.Push({ label: season.label, episodes: eps, poster: poster })
         end for
+        extra.seasonPosters = posterCount > 0 and Bool_Of(St_Pref("seasonPosters"), false)
     end if
     if type(meta.cast) = "roArray" then extra.cast = meta.cast
     if type(meta.moreLike) = "roArray" then extra.moreLike = meta.moreLike
@@ -264,6 +270,10 @@ sub renderDetailButtons()
     else if isSeries()
         first = firstEpisode()
         if first <> invalid then playLabel = L("Reproducir  ") + first.label
+    end if
+    if Len(playLabel) > 34
+        parts = playLabel.Split("  ")
+        if parts.Count() >= 3 then playLabel = parts[0] + "  " + parts[1]
     end if
     if Len(playLabel) > 48 then playLabel = Left(playLabel, 46) + "..."
     buttons.Push({ id: "play", icon: "pkg:/images/ic_play.png", label: playLabel })
@@ -718,6 +728,8 @@ sub fetchStreams()
     m.ctx.subs = []
     m.ctx.subsWaited = false
     m.ctx.waitingSubs = false
+    m.ctx.subsExtra = ""
+    m.ctx.subsBetter = false
     m.ctx.pool = []
     m.ctx.streams = []
     m.ctx.loading = true
@@ -752,8 +764,10 @@ sub fetchStreams()
     m.subtitleTask.kind = m.ctx.kind
     m.subtitleTask.videoIds = ids
     m.subtitleTask.originalLang = Str_Of(m.ctx.originalLang)
+    m.subtitleTask.tag = Str_Of(m.ctx.videoId)
     m.subtitleTask.observeField("subs", "onSubsLoaded")
     m.subtitleTask.control = "RUN"
+    m.ctx.subsIds = ids
 
     cached = reusableLink()
     if cached <> invalid
@@ -826,11 +840,17 @@ end function
 sub onSubsLoaded(event as object)
     m.lastAct = "onSubsLoaded"
     task = event.getRoSGNode()
+    if m.ctx = invalid or Str_Of(task.tag) <> Str_Of(m.ctx.videoId) then return
+    better = Str_Of(task.extra) <> ""
+    if better and Str_Of(task.extra) <> Str_Of(m.ctx.subsExtra) then return
+    if better or not Bool_Of(m.ctx.subsBetter, false)
+        subs = task.subs
+        if subs <> invalid and (subs.Count() > 0 or m.ctx.subs = invalid) then m.ctx.subs = subs
+        if better then m.ctx.subsBetter = true
+        if m.player.visible then m.player.extraSubs = currentExternalSubs()
+    end if
     if m.subtitleTask = invalid or not task.isSameNode(m.subtitleTask) then return
     m.subtitleTask = invalid
-    subs = task.subs
-    if subs <> invalid then m.ctx.subs = subs
-    if m.player.visible then m.player.extraSubs = currentExternalSubs()
     if Bool_Of(m.ctx.waitingSubs, false)
         m.ctx.waitingSubs = false
         m.ctx.subsWaited = true
@@ -1070,6 +1090,8 @@ sub playStream(index as integer, startAt as integer)
     m.ctx.playingUrl = s.url
     m.ctx.playingStream = s
     m.ctx.savedLink = false
+    Dbg_Log("play " + Str_Of(m.ctx.kind) + " " + Str_Of(m.ctx.videoId) + " · " + Str_Of(s.addon) + " · " + Stream_Host(Str_Of(s.url)) + " · " + Str_Of(s.filename))
+    Subs_ForStream(s)
     m.ctx.hint = Stream_Format(Str_Of(s.filename))
     m.ctx.attempts = Stream_Attempts(s.url)
     m.ctx.attempt = 0
@@ -1151,7 +1173,9 @@ sub onProbeResult(event as object)
         m.ctx.attempts = wrapped
     end if
     m.ctx.isTs = r <> invalid and Bool_Of(r.ts, false)
+    Pipe_Stop()
     if m.server <> invalid and r <> invalid and Bool_Of(r.ts, false) and Bool_Of(r.ranges, false) and r.size > 1000000
+        if Pipe_Start(src, r.size) then return
         m.server.hls = { url: src, size: r.size, duration: Probe_Duration() }
         m.hlsSerial = ToInt(m.hlsSerial, 0) + 1
         wrapped = [{ url: "http://127.0.0.1:8888/hls.m3u8?v=" + m.hlsSerial.ToStr(), fmt: "hls" }]
@@ -1177,7 +1201,7 @@ function Probe_Duration() as integer
 end function
 
 sub Play_Begin()
-    if ToInt(m.ctx.attempt, 0) = 0 and m.ctx.playingStream <> invalid then m.ctx.attempts = Fmt_Prefer(m.ctx.attempts, Str_Of(m.ctx.playingStream.url))
+    if ToInt(m.ctx.attempt, 0) = 0 and m.ctx.playingStream <> invalid and m.ctx.pipe = invalid then m.ctx.attempts = Fmt_Prefer(m.ctx.attempts, Str_Of(m.ctx.playingStream.url))
     if m.subtitleTask <> invalid and not Bool_Of(m.ctx.subsWaited, false)
         m.ctx.waitingSubs = true
         m.subsWait.control = "stop"
@@ -1185,6 +1209,39 @@ sub Play_Begin()
         return
     end if
     launchAttempt()
+end sub
+
+function Stream_Host(url as string) as string
+    at = Instr(1, url, "//")
+    if at = 0 then return ""
+    rest = Mid(url, at + 2)
+    cut = Instr(1, rest, "/")
+    if cut > 0 then rest = Left(rest, cut - 1)
+    cut = Instr(1, rest, "@")
+    if cut > 0 then rest = Mid(rest, cut + 1)
+    return rest
+end function
+
+sub Subs_ForStream(s as object)
+    parts = []
+    if Str_Of(s.videoHash) <> "" then parts.Push("videoHash=" + Str_Of(s.videoHash).EncodeUriComponent())
+    if Str_Of(s.videoSize) <> "" then parts.Push("videoSize=" + Str_Of(s.videoSize))
+    if Str_Of(s.filename) <> "" then parts.Push("filename=" + Str_Of(s.filename).EncodeUriComponent())
+    extra = parts.Join("&")
+    if extra = "" or extra = Str_Of(m.ctx.subsExtra) or type(m.ctx.subsIds) <> "roArray" then return
+    m.ctx.subsExtra = extra
+    m.ctx.subsBetter = false
+    task = CreateObject("roSGNode", "SubtitleTask")
+    task.manifests = m.manifests
+    task.kind = m.ctx.kind
+    task.videoIds = m.ctx.subsIds
+    task.originalLang = Str_Of(m.ctx.originalLang)
+    task.tag = Str_Of(m.ctx.videoId)
+    task.extra = extra
+    task.observeField("subs", "onSubsLoaded")
+    task.control = "RUN"
+    m.subtitleTask = task
+    m.ctx.subsWaited = false
 end sub
 
 sub onSubsWait()
@@ -1369,7 +1426,19 @@ sub launchAttempt()
     if tracks.Count() > 0 then content.SubtitleTracks = tracks
     m.ctx.loadedSubs = tracks.Count()
     resume = ToInt(m.ctx.startAt, 0)
-    if resume > 0 and Str_Of(m.ctx.resumeMode) = "" then content.PlayStart = resume
+    if Bool_Of(attempt.pipe, false) and m.ctx.pipe <> invalid
+        at = resume
+        if Str_Of(m.ctx.resumeMode) = "zero" then at = 0
+        m.ctx.pipe.gen = ToInt(m.ctx.pipe.gen, 0) + 1
+        content.url = "http://127.0.0.1:" + m.ctx.pipe.port.ToStr() + "/v.ts?t=" + at.ToStr() + "&g=" + m.ctx.pipe.gen.ToStr()
+        content.streamFormat = "ts"
+        m.player.pipe = true
+        m.player.pipeBase = at * 1.0
+    else
+        m.player.pipe = false
+        m.player.pipeBase = 0.0
+        if resume > 0 and Str_Of(m.ctx.resumeMode) = "" then content.PlayStart = resume
+    end if
     video = m.playerVideo
     video.control = "stop"
     video.EnableCookies()
@@ -1569,6 +1638,19 @@ sub Player_Event()
         if ev.play = true then runDetailAction("play")
     else if kind = "altAudio"
         Alt_Audio(ToInt(ev.position, 0))
+    else if kind = "pipeSeek"
+        m.ctx.startAt = ToInt(ev.position, 0)
+        m.ctx.resumeMode = ""
+        launchAttempt()
+    else if kind = "pipeAudio"
+        if m.pipeTask <> invalid and m.ctx.pipe <> invalid
+            m.pipeTask.audio = ToInt(ev.index, 0)
+            m.ctx.pipe.audio = ToInt(ev.index, 0)
+            m.player.pipeAudio = ToInt(ev.index, 0)
+            m.ctx.startAt = ToInt(ev.position, 0)
+            m.ctx.resumeMode = ""
+            launchAttempt()
+        end if
     else if kind = "reseek"
         m.ctx.startAt = ToInt(ev.position, 0)
         m.ctx.resumeMode = ""
@@ -1616,7 +1698,7 @@ sub Player_Event()
             closePlayer(false)
         end if
     else if kind = "error"
-        position = Int(m.playerVideo.position)
+        position = Int(Play_Pos())
         if Alt_Restore(ToInt(m.ctx.startAt, 0))
         else if position < 10 and Bool_Of(m.ctx.reusedPlay, false)
             fallbackFromReuse()
@@ -1832,7 +1914,7 @@ sub scrobble(action as string)
     if m.ctx.imdb = "" then return
     video = m.playerVideo
     progress = 0.0
-    if video.duration > 0 then progress = video.position * 100.0 / video.duration
+    if Play_Dur() > 0 then progress = Play_Pos() * 100.0 / Play_Dur()
     task = CreateObject("roSGNode", "AccountTask")
     task.mode = "scrobble"
     task.params = { action: action, imdb: m.ctx.imdb, isShow: isSeries(), season: ToInt(m.ctx.epSeason, -1), episode: ToInt(m.ctx.epEpisode, -1), progress: progress }
@@ -1843,7 +1925,7 @@ end sub
 sub onPlayerPosition()
     m.lastAct = "onPlayerPosition"
     if not m.player.visible then return
-    current = Int(m.playerVideo.position)
+    current = Int(Play_Pos())
     if Abs(current - m.lastSaved) >= 10 then saveProgress()
 end sub
 
@@ -1855,9 +1937,8 @@ sub saveProgress()
 end sub
 
 sub saveProgress_Run()
-    video = m.playerVideo
-    current = Int(video.position)
-    total = Int(video.duration)
+    current = Int(Play_Pos())
+    total = Int(Play_Dur())
     m.lastSaved = current
     if Bool_Of(m.ctx.cloud, false)
         Cloud_SaveSpot(Str_Of(m.ctx.videoId), current, total)
@@ -2010,6 +2091,7 @@ sub closePlayer_Run(save as boolean)
     m.player.active = false
     m.player.visible = false
     m.player.loadStatus = ""
+    Pipe_Stop()
     if m.ctx <> invalid and m.ctx.DoesExist("decided") and not Bool_Of(m.ctx.decided, true)
         m.ctx.decided = true
         m.streamTask = invalid
@@ -2359,4 +2441,108 @@ function Failover_Pick(streams as object, tried as object) as integer
     if pick < 0 then pick = Autoplay_Pick(pool, { mode: "first", scope: "", file: "", binge: "" })
     if pick < 0 then return -1
     return map[pick]
+end function
+
+function Play_Pos() as float
+    here = m.playerVideo.position
+    if m.player <> invalid and m.player.pipe then here = here + m.player.pipeBase
+    return here
+end function
+
+function Play_Dur() as float
+    if m.player <> invalid and m.player.pipe and m.player.pipeDur > 0 then return m.player.pipeDur
+    return m.playerVideo.duration
+end function
+
+function Pipe_Start(src as string, size as dynamic) as boolean
+    s = m.ctx.playingStream
+    if s = invalid then return false
+    kind = LCase(Str_Of(m.ctx.kind))
+    if kind = "tv" or kind = "channel" or kind = "channels" or kind = "events" or kind = "live" then return false
+    task = CreateObject("roSGNode", "TsPipeTask")
+    if task = invalid then return false
+    task.url = src
+    task.headers = Stream_Heads(s, src)
+    task.observeField("ready", "onPipeReady")
+    task.observeField("failed", "onPipeFailed")
+    task.observeField("landed", "onPipeLanded")
+    m.pipeTask = task
+    m.ctx.pipeWait = { src: src, size: size }
+    Load_Status(L("Abriendo el video..."))
+    task.control = "RUN"
+    return true
+end function
+
+sub Pipe_Stop()
+    if m.pipeTask <> invalid
+        m.pipeTask.unobserveField("ready")
+        m.pipeTask.unobserveField("failed")
+        m.pipeTask.unobserveField("landed")
+        m.pipeTask.stop = true
+        m.pipeTask = invalid
+    end if
+    if m.ctx <> invalid then m.ctx.pipe = invalid
+    if m.player <> invalid
+        m.player.pipe = false
+        m.player.pipeBase = 0.0
+        m.player.pipeDur = 0.0
+        m.player.pipeTracks = []
+    end if
+end sub
+
+sub onPipeReady(event as object)
+    m.lastAct = "onPipeReady"
+    task = event.getRoSGNode()
+    if m.pipeTask = invalid or not task.isSameNode(m.pipeTask) or m.ctx.playingStream = invalid or not m.player.visible then return
+    tracks = task.tracks
+    if type(tracks) <> "roArray" then tracks = []
+    pick = Pipe_PickAudio(tracks)
+    task.audio = pick
+    m.ctx.pipe = { port: task.port, audio: pick, gen: 0 }
+    m.player.pipeDur = task.duration
+    m.player.pipeTracks = tracks
+    m.player.pipeAudio = pick
+    wrapped = [{ url: "http://127.0.0.1:" + task.port.ToStr() + "/v.ts", fmt: "ts", pipe: true }]
+    wrapped.Append(m.ctx.attempts)
+    m.ctx.attempts = wrapped
+    m.ctx.attempt = 0
+    Dbg_Log("pipe play port=" + task.port.ToStr() + " audio=" + pick.ToStr() + " tracks=" + tracks.Count().ToStr())
+    Play_Begin()
+end sub
+
+sub onPipeFailed(event as object)
+    m.lastAct = "onPipeFailed"
+    task = event.getRoSGNode()
+    if m.pipeTask = invalid or not task.isSameNode(m.pipeTask) then return
+    Pipe_Stop()
+    if m.ctx.playingStream = invalid or not m.player.visible then return
+    pending = m.ctx.pipeWait
+    if type(pending) = "roAssociativeArray" and m.server <> invalid
+        m.server.hls = { url: pending.src, size: pending.size, duration: Probe_Duration() }
+        m.hlsSerial = ToInt(m.hlsSerial, 0) + 1
+        wrapped = [{ url: "http://127.0.0.1:8888/hls.m3u8?v=" + m.hlsSerial.ToStr(), fmt: "hls" }]
+        wrapped.Append(m.ctx.attempts)
+        m.ctx.attempts = wrapped
+    end if
+    Play_Begin()
+end sub
+
+sub onPipeLanded(event as object)
+    task = event.getRoSGNode()
+    if m.pipeTask = invalid or not task.isSameNode(m.pipeTask) then return
+    at = event.getData()
+    if at >= 0 and m.player.pipe then m.player.pipeBase = at
+end sub
+
+function Pipe_PickAudio(tracks as object) as integer
+    if tracks.Count() <= 1 then return 0
+    for each code in [Str_Of(St_Pref("audioLang")), Str_Of(St_Pref("audioLang2"))]
+        wanted = Lang_Resolve(code, "")
+        if wanted <> ""
+            for i = 0 to tracks.Count() - 1
+                if Lang_Matches(Str_Of(tracks[i].lang), wanted) then return i
+            end for
+        end if
+    end for
+    return 0
 end function

@@ -992,21 +992,15 @@ sub Dbg_Log(text as string)
         d = CreateObject("roDateTime")
         d.ToLocalTime()
         line = Right("0" + d.GetHours().ToStr(), 2) + ":" + Right("0" + d.GetMinutes().ToStr(), 2) + ":" + Right("0" + d.GetSeconds().ToStr(), 2) + " " + text + Chr(10)
-        fs = CreateObject("roFileSystem")
-        if fs <> invalid
-            st = fs.Stat(path)
-            if st <> invalid and st.size <> invalid and st.size > 262144
-                old = ReadAsciiFile(path)
-                WriteAsciiFile(path, Right(old, 131072))
-            end if
-            ba = CreateObject("roByteArray")
-            ba.FromAsciiString(line)
-            if fs.Exists(path) then ba.AppendFile(path) else ba.WriteFile(path)
-        else
+        if m.dbgWrites = invalid then m.dbgWrites = 0
+        m.dbgWrites = m.dbgWrites + 1
+        if m.dbgWrites mod 200 = 0 or Rnd(50) = 1
             old = ReadAsciiFile(path)
-            if Len(old) > 262144 then old = Right(old, 131072)
-            WriteAsciiFile(path, old + line)
+            if Len(old) > 262144 then WriteAsciiFile(path, Right(old, 131072))
         end if
+        ba = CreateObject("roByteArray")
+        ba.FromAsciiString(line)
+        if not ba.AppendFile(path) then ba.WriteFile(path)
     catch e
         print "DBG LOG FAIL "; e.message
     end try
@@ -1018,13 +1012,19 @@ sub Perf_Log(name as string, t as object)
 end sub
 
 function Screen_Rect(mode as string, trim as boolean) as object
-    f = 1.0
-    if mode = "zoom1" then f = 1.15
-    w = Int(1920 * f + 0.5)
-    h = Int(1080 * f + 0.5)
-    r = { x: -Int((w - 1920) / 2), y: -Int((h - 1080) / 2), w: w, h: h }
+    r = { x: 0, y: 0, w: 1920, h: 1080 }
     if trim then r.h = r.h - 1
     return r
+end function
+
+function Screen_IsTv() as boolean
+    return CreateObject("roDeviceInfo").GetModelType() = "TV"
+end function
+
+function Screen_Hint(again as boolean) as string
+    if not Screen_IsTv() then return L("Roku no deja que las apps acerquen o estiren el video. Usa el botón de formato o tamaño de imagen del control de tu tele.")
+    if again then return L("Presiona * otra vez para abrir el menú de imagen de tu Roku TV. Ahí puedes cambiar el tamaño de la imagen, si tu tele lo permite.")
+    return L("Roku no deja que las apps acerquen o estiren el video. Cierra este menú y presiona *: en el menú de imagen de tu Roku TV puedes cambiar el tamaño de la imagen, si tu tele lo permite.")
 end function
 
 sub Screen_Apply(video as object, mode as string, trim as boolean)

@@ -6,6 +6,8 @@ function Stream_Build(s as object, url as string, addon as object, badgeRules as
     headers = []
     binge = ""
     filename = ""
+    videoSize = ""
+    videoHash = ""
     hints = s.behaviorHints
     if type(hints) = "roAssociativeArray"
         if type(hints.proxyHeaders) = "roAssociativeArray"
@@ -18,6 +20,8 @@ function Stream_Build(s as object, url as string, addon as object, badgeRules as
         end if
         binge = Str_Of(hints.bingeGroup)
         filename = Str_Of(hints.filename)
+        videoSize = Stream_Bytes(hints.videoSize)
+        videoHash = Str_Of(hints.videoHash)
     end if
     text = [addon.name, name, desc, filename].Join(chr(10))
     chips = Stream_Chips(text)
@@ -43,6 +47,8 @@ function Stream_Build(s as object, url as string, addon as object, badgeRules as
         order: addon.order
         binge: binge
         filename: filename
+        videoSize: videoSize
+        videoHash: videoHash
         chips: chips
         badges: Stream_Fusion(lines, badgeRules)
         label: Left(Str_OneLine(label), 120)
@@ -112,6 +118,31 @@ function Stream_Chips(text as string) as object
         end if
     end for
     return chips
+end function
+
+function Stream_Bytes(v as dynamic) as string
+    if v = invalid then return ""
+    if GetInterface(v, "ifString") <> invalid
+        t = v.Trim()
+        if t = "" or Len(t) > 18 then return ""
+        for i = 1 to Len(t)
+            c = Asc(Mid(t, i, 1))
+            if c < 48 or c > 57 then return ""
+        end for
+        return t
+    end if
+    if GetInterface(v, "ifInt") <> invalid or GetInterface(v, "ifLongInt") <> invalid
+        if v > 0 then return v.ToStr()
+        return ""
+    end if
+    if GetInterface(v, "ifFloat") <> invalid or GetInterface(v, "ifDouble") <> invalid
+        if v <= 0 then return ""
+        high = Int(v / 1000000)
+        low = Int(v - high * 1000000.0)
+        if high = 0 then return low.ToStr()
+        return high.ToStr() + Right("000000" + low.ToStr(), 6)
+    end if
+    return ""
 end function
 
 function Stream_Size(text as string, hints as dynamic) as string

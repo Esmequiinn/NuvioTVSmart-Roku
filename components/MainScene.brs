@@ -1,5 +1,4 @@
 sub init()
-    St_Migrate()
     m.top.backgroundColor = "0x0C0C0FFF"
     m.top.backgroundUri = ""
     m.hero = m.top.findNode("hero")
@@ -100,7 +99,12 @@ sub init()
 
     m.global.addFields({ accent: "0x7C4DFFFF", clock24: false })
     m.global.addField("focusCard", "node", true)
-    m.global.addFields({ expandShift: 0.0, expandIndex: -1, syncDirty: 0, corners: "auto", uiAct: "", iptvGen: 0 })
+    m.global.addFields({ expandShift: 0.0, expandIndex: -1, syncDirty: 0, corners: "auto", uiAct: "", iptvGen: 0, storeIndexReady: false, passStar: false })
+    m.global.addField("storeFiles", "assocarray", false)
+    m.global.storeFiles = {}
+    m.storeIndexTask = CreateObject("roSGNode", "StoreIndexTask")
+    m.storeIndexTask.observeField("result", "onStoreIndexDone")
+    m.storeIndexTask.control = "RUN"
     Mask_Global()
     m.global.observeField("syncDirty", "onSyncDirty")
     m.global.addField("activity", "boolean", true)
@@ -210,6 +214,22 @@ sub init()
     m.uiWatch.control = "start"
     Log_Start()
 end sub
+sub onStoreIndexDone()
+    task = m.storeIndexTask
+    if task = invalid then return
+    m.storeIndexTask = invalid
+    task.unobserveField("result")
+    r = task.result
+    files = {}
+    if type(r) = "roAssociativeArray" and type(r.files) = "roAssociativeArray" then files.Append(r.files)
+    if type(m.global.storeFiles) = "roAssociativeArray" then files.Append(m.global.storeFiles)
+    m.global.storeFiles = files
+    if type(r) = "roAssociativeArray" and Str_Of(r.error) <> "" then Dbg_Log("store index " + Str_Of(r.error))
+    m.global.storeIndexReady = true
+    St_Bump()
+    St_Bump("reg_progress_")
+end sub
+
 
 sub Log_Start()
     dev = CreateObject("roDeviceInfo")
@@ -1507,6 +1527,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
         return true
     end if
     if not press then return false
+    if key = "options" and m.global.passStar
+        m.global.passStar = false
+        return false
+    end if
     if key = "options" and m.livePage <> invalid and Bool_Of(m.liveWatchOn, false) and m.livePage.visible and not Bool_Of(m.settingsOpen, false) and m.top.dialog = invalid and not m.pinPad.visible and not overlayOpen()
         data = m.livePage.callFunc("Live_OptionsData", invalid)
         if type(data) = "roAssociativeArray" then Live_OptionsSheet(data)

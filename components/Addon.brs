@@ -56,6 +56,11 @@ function Addon_ResourceUrl(base as string, resource as string, kind as string, i
     return Addon_Url(base, "/" + resource + "/" + kind.EncodeUriComponent() + "/" + id.EncodeUriComponent() + ".json")
 end function
 
+function Addon_ExtraUrl(base as string, resource as string, kind as string, id as string, extra as string) as string
+    if extra = "" then return Addon_ResourceUrl(base, resource, kind, id)
+    return Addon_Url(base, "/" + resource + "/" + kind.EncodeUriComponent() + "/" + id.EncodeUriComponent() + "/" + extra + ".json")
+end function
+
 function Addon_Url(base as string, path as string) as string
     root = base
     query = ""

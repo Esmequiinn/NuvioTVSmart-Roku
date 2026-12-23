@@ -72,6 +72,7 @@ sub St_Remove(key as string)
             fs.Delete(path)
         end if
     end for
+    St_FileIndexSet("reg_" + key, "")
     St_Bump("reg_" + key)
     sec = St_Section()
     if sec.Exists(key)
@@ -184,13 +185,41 @@ function St_AddProfile(name as string) as dynamic
     if clean = "" then return invalid
     profiles = St_Profiles()
     if profiles.Count() >= 8 then return invalid
-    stamp = CreateObject("roDateTime").AsSeconds()
-    pid = "p" + stamp.ToStr() + Rnd(999).ToStr()
-    profile = { id: pid, name: Left(clean, 24) }
+    profile = invalid
+    if St_NuvioLinked()
+        used = {}
+        for each p in profiles
+            used[ToInt(p.remote, 0).ToStr()] = true
+        end for
+        for i = 1 to 6
+            if not used.DoesExist(i.ToStr())
+                profile = { id: "n" + i.ToStr(), name: Left(clean, 24), color: "", remote: i, avatar: "", pin: false }
+                exit for
+            end if
+        end for
+        if profile = invalid then return invalid
+    else
+        stamp = CreateObject("roDateTime").AsSeconds()
+        profile = { id: "p" + stamp.ToStr() + Rnd(999).ToStr(), name: Left(clean, 24) }
+    end if
     profiles.Push(profile)
     St_Set("profiles", profiles)
+    St_ProfilesDirty()
     return profile
 end function
+
+function St_NuvioLinked() as boolean
+    integ = St_Get("integrations", invalid)
+    return type(integ) = "roAssociativeArray" and Str_Of(integ.nuvioAccess) <> ""
+end function
+
+sub St_ProfilesDirty()
+    if not St_NuvioLinked() then return
+    St_Set("profilesDirty", true)
+    if m.global <> invalid
+        if m.global.hasField("syncDirty") then m.global.syncDirty = m.global.syncDirty + 1
+    end if
+end sub
 
 function St_RenameProfile(pid as string, name as string) as boolean
     clean = name.Trim()
@@ -200,6 +229,7 @@ function St_RenameProfile(pid as string, name as string) as boolean
     if idx < 0 then return false
     profiles[idx].name = Left(clean, 24)
     St_Set("profiles", profiles)
+    St_ProfilesDirty()
     return true
 end function
 
@@ -208,10 +238,20 @@ function St_DeleteProfile(pid as string) as boolean
     if profiles.Count() <= 1 then return false
     idx = St_ProfileIndex(profiles, pid)
     if idx < 0 then return false
+    remote = ToInt(profiles[idx].remote, 0)
+    linked = St_NuvioLinked()
+    if linked and remote = 1 then return false
     profiles.Delete(idx)
     St_Set("profiles", profiles)
+    if linked and remote > 0
+        gone = St_Get("profilesGone", invalid)
+        if type(gone) <> "roArray" then gone = []
+        gone.Push(remote)
+        St_Set("profilesGone", gone)
+    end if
     St_Remove("addons_" + pid)
     St_Remove("prefs_" + pid)
+    St_Remove("subLangMigrated_" + pid)
     St_Remove("progress_" + pid)
     St_Remove("library_" + pid)
     St_Remove("integ_" + pid)
@@ -221,6 +261,7 @@ function St_DeleteProfile(pid as string) as boolean
         s.active = profiles[0].id
         St_SaveSettings(s)
     end if
+    St_ProfilesDirty()
     return true
 end function
 
@@ -319,6 +360,14 @@ function St_Prefs() as object
     p = St_Get(St_PrefsKey(), invalid)
     if type(p) <> "roAssociativeArray" then p = {}
     p = St_CaseFix(p, St_PlayerDefaults(), true)
+    migrated = "subLangMigrated_" + St_ActiveProfile().id
+    if St_Get(migrated, false) <> true
+        if p.subLang = "spa"
+            p.subLang = "system"
+            St_Set(St_PrefsKey(), p)
+        end if
+        St_Set(migrated, true)
+    end if
     if not IsStr(p.accent) then p.accent = "7C5CFF"
     p.rowSize = ToInt(p.rowSize, 40)
     if p.rowSize < 10 then p.rowSize = 40
@@ -745,7 +794,11 @@ end function
 
 function Tmdb_DefaultLang() as string
     ui = ""
-    if m.global <> invalid and m.global.hasField("uiLang") then ui = Str_Of(m.global.uiLang)
+    if St_IsTask()
+        ui = Str_Of(St_Settings()["uiLang"])
+    else if m.global <> invalid and m.global.hasField("uiLang")
+        ui = Str_Of(m.global.uiLang)
+    end if
     if ui = "" or ui = "auto" then ui = LCase(Left(CreateObject("roDeviceInfo").GetCurrentLocale(), 2))
     map = { es: "es-MX", en: "en-US", pt: "pt-BR", fr: "fr-FR", de: "de-DE", it: "it-IT", nl: "nl-NL", pl: "pl-PL", tr: "tr-TR", ro: "ro-RO", cs: "cs-CZ", hu: "hu-HU" }
     if map.DoesExist(ui) then return map[ui]
@@ -978,7 +1031,7 @@ function St_PlayerDefaults() as object
         moreSource: "tmdb"
         audioLang: "system"
         audioLang2: "none"
-        subLang: "spa"
+        subLang: "system"
         subLang2: "off"
         forcedSubs: false
         openSubs: true
@@ -987,6 +1040,7 @@ function St_PlayerDefaults() as object
         clock: true
         clock24: false
         fullDate: true
+        seasonPosters: false
         tmdbLanguage: ""
         showAddonName: false
         showTypeSuffix: true
@@ -1070,10 +1124,15 @@ function St_Fs() as dynamic
     if m.stFsTried = true then return m.stFs
     m.stFsTried = true
     m.stFs = invalid
-    task = m.top = invalid
-    if not task then task = m.top.isSubtype("Task")
-    if task then m.stFs = CreateObject("roFileSystem")
+    if St_IsTask() then m.stFs = CreateObject("roFileSystem")
     return m.stFs
+end function
+
+function St_IsTask() as boolean
+    if m.stIsTask <> invalid then return m.stIsTask
+    m.stIsTask = false
+    if m.top <> invalid then m.stIsTask = m.top.isSubtype("Task")
+    return m.stIsTask
 end function
 
 function St_VerField(name as string) as string
@@ -1084,15 +1143,46 @@ function St_VerField(name as string) as string
 end function
 
 function St_Ver(field = "stVer" as string) as integer
+    if St_IsTask()
+        if m.stTaskClock = invalid
+            m.stTaskClock = CreateObject("roTimespan")
+            m.stTaskWrites = 0
+        end if
+        return m.stTaskWrites + Int(m.stTaskClock.TotalMilliseconds() / 1500)
+    end if
     if m.global = invalid or not m.global.hasField(field) then return -1
     return m.global.getField(field)
 end function
 
 sub St_Bump(name = "" as string)
     field = St_VerField(name)
+    if St_IsTask()
+        St_Ver(field)
+        m.stTaskWrites = m.stTaskWrites + 1
+    end if
     if m.global = invalid or not m.global.hasField(field) then return
     m.global.setField(field, m.global.getField(field) + 1)
 end sub
+
+sub St_FileIndexSet(name as string, path as string)
+    if St_IsTask() or m.global = invalid or not m.global.hasField("storeFiles") then return
+    files = m.global.storeFiles
+    if type(files) <> "roAssociativeArray" then files = {}
+    if path = ""
+        if files.DoesExist(name) then files.Delete(name)
+    else
+        files[name] = path
+    end if
+    m.global.storeFiles = files
+end sub
+
+function St_FileIndexed(name as string) as string
+    if St_IsTask() or m.global = invalid or not m.global.hasField("storeIndexReady") then return ""
+    if not m.global.storeIndexReady then return ""
+    files = m.global.storeFiles
+    if type(files) <> "roAssociativeArray" then return ""
+    return Str_Of(files[name])
+end function
 
 function St_Memo(key as string) as dynamic
     ver = St_Ver()
@@ -1118,17 +1208,27 @@ function St_ReadFile(name as string) as dynamic
     end if
     fs = St_Fs()
     found = invalid
-    for each path in St_FilePaths(name)
-        if found = invalid
-            text = ""
-            if fs = invalid
-                text = ReadAsciiFile(path)
-            else if fs.Exists(path)
-                text = ReadAsciiFile(path)
+    known = St_FileIndexed(name)
+    if known <> ""
+        text = ReadAsciiFile(known)
+        if text <> "" then found = ParseJson(text)
+    end if
+    if found = invalid
+        for each path in St_FilePaths(name)
+            if found = invalid
+                text = ""
+                if fs = invalid
+                    if path <> known then text = ReadAsciiFile(path)
+                else if fs.Exists(path)
+                    text = ReadAsciiFile(path)
+                end if
+                if text <> ""
+                    found = ParseJson(text)
+                    if found <> invalid then St_FileIndexSet(name, path)
+                end if
             end if
-            if text <> "" then found = ParseJson(text)
-        end if
-    end for
+        end for
+    end if
     if ver >= 0 then m.stCache[name] = { ver: ver, val: found }
     return found
 end function
@@ -1143,17 +1243,18 @@ sub St_WriteFileRun(name as string, value as dynamic)
     text = FormatJson(value)
     fs = St_Fs()
     done = false
+    saved = ""
     for each path in St_FilePaths(name)
         if not done and WriteAsciiFile(path, text)
-            if ReadAsciiFile(path) = text
+            if fs = invalid or fs.Exists(path)
                 done = true
-            else if fs <> invalid and fs.Exists(path)
-                fs.Delete(path)
+                saved = path
             end if
         else if fs <> invalid and fs.Exists(path)
             fs.Delete(path)
         end if
     end for
+    if done then St_FileIndexSet(name, saved)
     St_Bump(name)
 end sub
 
@@ -1267,6 +1368,7 @@ sub St_ClearBadges(pid as string)
             fs.Delete(path)
         end if
     end for
+    St_FileIndexSet("badges_" + pid, "")
     St_Bump()
 end sub
 
@@ -1289,9 +1391,11 @@ sub St_SetProfileColor(pid as string, hex as string)
     if idx < 0 then return
     profiles[idx].color = hex
     St_Set("profiles", profiles)
+    St_ProfilesDirty()
 end sub
 
 sub Mask_Global()
+    if St_IsTask() then return
     mode = Str_Of(St_Settings()["corners"])
     if mode = "" then mode = "auto"
     m.global.corners = mode

@@ -410,7 +410,11 @@ sub runAction(a as object)
             m.needsReload = true
             closeMenu()
         else
-            showMessage(L("No se puede eliminar"), L("Debe quedar al menos un perfil."))
+            if St_NuvioLinked() and Str_Of(data.id) = "n1"
+                showMessage(L("No se puede eliminar"), L("El perfil principal de tu cuenta de Nuvio no se puede eliminar."))
+            else
+                showMessage(L("No se puede eliminar"), L("Debe quedar al menos un perfil."))
+            end if
         end if
     else if act = "toggleShared"
         St_SetShared(not St_Settings().shared)
@@ -514,7 +518,7 @@ sub handleKeyboard(kind as string, text as string, data as object)
     end if
     if kind = "pickerProfile"
         if St_AddProfile(text) = invalid
-            showMessage(L("No se creó"), L("El máximo es de 8 perfiles."))
+            showMessage(L("No se creó"), Profile_Limit())
         end if
         showProfiles()
     else if kind = "addon"
@@ -528,7 +532,7 @@ sub handleKeyboard(kind as string, text as string, data as object)
         startImport(text)
     else if kind = "newProfile"
         if St_AddProfile(text) = invalid
-            showMessage(L("No se creó"), L("Escribe un nombre. El máximo es de 8 perfiles."))
+            showMessage(L("No se creó"), L("Escribe un nombre.") + " " + Profile_Limit())
         else
             refreshMenu()
             refreshSettings()
@@ -539,3 +543,8 @@ sub handleKeyboard(kind as string, text as string, data as object)
         refreshMenu()
     end if
 end sub
+
+function Profile_Limit() as string
+    if St_NuvioLinked() then return L("Con tu cuenta de Nuvio el máximo es de 6 perfiles.")
+    return L("El máximo es de 8 perfiles.")
+end function

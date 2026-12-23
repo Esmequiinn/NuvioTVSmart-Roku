@@ -183,13 +183,8 @@ function Live_Sheet(handler as string, choice as string, data as dynamic) as boo
             Sheet_Open({ title: L("Audio"), items: items }, "liveAudio", data)
             return true
         else if choice = "screen"
-            cur = Str_Of(data.screen)
-            items = []
-            for each md in [{ id: "original", label: L("Original") }, { id: "zoom1", label: L("Zoom ligero") }]
-                items.Push({ id: md.id, label: md.label, checked: md.id = cur })
-            end for
-            Sheet_Open({ title: L("Pantalla"), items: items }, "liveScreen", data)
-            return true
+            if Screen_IsTv() then m.global.passStar = true
+            Toast_Show(Screen_Hint(true))
         else if choice = "subs"
             items = [{ id: "off", label: L("Desactivados"), checked: Str_Of(data.captions) = "Off" or Str_Of(data.captions) = "" }]
             if type(data.subs) = "roArray"

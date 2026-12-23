@@ -494,6 +494,35 @@ sub Srv_LibraryTiles(root as object)
     end for
 end sub
 
+function Library_ByKind(items as object) as object
+    order = ["movie", "series"]
+    groups = {}
+    for each e in items
+        if type(e) = "roAssociativeArray"
+            k = LCase(Str_Of(e.kind))
+            if k = "" then k = "other"
+            if not groups.DoesExist(k)
+                groups[k] = []
+                known = false
+                for each o in order
+                    if o = k then known = true
+                end for
+                if not known then order.Push(k)
+            end if
+            groups[k].Push(e)
+        end if
+    end for
+    rows = []
+    for each k in order
+        if groups.DoesExist(k)
+            title = TypePlural(k)
+            if k = "other" then title = L("Otros")
+            rows.Push({ title: title, items: groups[k] })
+        end if
+    end for
+    return rows
+end function
+
 sub buildLibrary()
     m.libraryGrid = false
     Grid_Layout()
@@ -504,7 +533,7 @@ sub buildLibrary()
         cache = St_ReadFile("tlib_" + St_ActiveProfile().id)
         if type(cache) = "roAssociativeArray" and Str_Of(cache.source) = source and type(cache.rows) = "roArray" then rows = cache.rows
     end if
-    if rows = invalid then rows = [{ title: L("Mi lista"), items: St_Library() }]
+    if rows = invalid then rows = Library_ByKind(St_Library())
     pattern = Poster_Pattern("library")
     for each r in rows
         if type(r) = "roAssociativeArray" and type(r.items) = "roArray" and r.items.Count() > 0

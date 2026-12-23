@@ -35,7 +35,7 @@ function Set_SubLangs() as object
 end function
 
 function Set_Toggles() as object
-    return { forcedSubs: true, openSubs: true, autoNext: true, pauseOverlay: true, clock: true, clock24: true, fullDate: true, reuseLink: true, bingeNext: true, bingeReuse: true, sizeBadges: true, addonLogo: true, fusionBadges: true, expandPoster: true, expandTrailer: true, expandMuted: true, trailerButton: true, trailerAutoplay: true, rokuSafe: true, skipIntro: true, autoSkipIntro: true, autoSkipRecap: true, autoSkipOutro: true, autoSkipCredits: true, preloadNext: true, bingeFallback: true, stillWatching: true, postPlay: true, parentalGuide: true, stripSdh: true, onlyPrefSubs: true, customSubs: true, subBold: true, playerStats: true, loadDetails: true, hideSpoilers: true, shuffleButton: true, audioSafe: true, stereoOnly: true, sourceFailover: true, ambientOn: true, heroFull: true, classicGradient: true, posterLabels: true, homeRatings: true, navModern: true, navBlur: true, navCollapsed: true }
+    return { forcedSubs: true, openSubs: true, autoNext: true, pauseOverlay: true, clock: true, clock24: true, fullDate: true, seasonPosters: true, reuseLink: true, bingeNext: true, bingeReuse: true, sizeBadges: true, addonLogo: true, fusionBadges: true, expandPoster: true, expandTrailer: true, expandMuted: true, trailerButton: true, trailerAutoplay: true, rokuSafe: true, skipIntro: true, autoSkipIntro: true, autoSkipRecap: true, autoSkipOutro: true, autoSkipCredits: true, preloadNext: true, bingeFallback: true, stillWatching: true, postPlay: true, parentalGuide: true, stripSdh: true, onlyPrefSubs: true, customSubs: true, subBold: true, playerStats: true, loadDetails: true, hideSpoilers: true, shuffleButton: true, audioSafe: true, stereoOnly: true, sourceFailover: true, ambientOn: true, heroFull: true, classicGradient: true, posterLabels: true, homeRatings: true, navModern: true, navBlur: true, navCollapsed: true }
 end function
 
 function Set_Minutes(v as integer) as string
@@ -136,6 +136,73 @@ function Set_DeviceInfo() as object
     formats = "HEVC: " + Set_YesNo(Device_CanHevc(), yes, no) + "  ·  HDR10: " + Set_YesNo(hdr, yes, no) + "  ·  Dolby Vision: " + Set_YesNo(Device_CanDV(), yes, no) + "  ·  4K: " + Set_YesNo(Device_Can4K(), yes, no)
     m.setDevice = { name: name, formats: formats, audio: Device_AudioSummary() }
     return m.setDevice
+end function
+
+sub Diag_Open()
+    if m.diag = invalid
+        m.diag = m.top.createChild("DiagnosticsPanel")
+        m.diag.observeField("closed", "onDiagClosed")
+    end if
+    try
+        m.diag.info = Diag_Info()
+    catch e
+        m.diag.info = [["Error", Str_Of(e.message)]]
+    end try
+    m.diag.setFocus(true)
+end sub
+
+sub onDiagClosed()
+    if m.diag = invalid then return
+    m.diag.unobserveField("closed")
+    m.top.removeChild(m.diag)
+    m.diag = invalid
+    focusCurrent()
+end sub
+
+function Diag_Info() as object
+    dev = CreateObject("roDeviceInfo")
+    app = CreateObject("roAppInfo")
+    out = []
+    edition = L("Normal")
+    if App_Edition() = "iptv" then edition = "IPTV"
+    if App_Lite() then edition = edition + " Lite"
+    origin = L("Tienda de Roku")
+    if app.IsDev() then origin = "Sideload"
+    out.Push([L("Versión"), App_Version() + "  ·  " + edition + "  ·  " + origin])
+    out.Push(["Roku", Str_Of(dev.GetModelDisplayName()) + " (" + Str_Of(dev.GetModel()) + ")"])
+    os = dev.GetOSVersion()
+    if type(os) = "roAssociativeArray" then out.Push(["Roku OS", Str_Of(os.major) + "." + Str_Of(os.minor) + " build " + Str_Of(os.build)])
+    kind = L("Reproductor")
+    if Screen_IsTv() then kind = "Roku TV"
+    out.Push([L("Tipo"), kind])
+    out.Push([L("Modo de video"), Str_Of(dev.GetVideoMode()) + "  ·  " + Str_Of(dev.GetDisplayType())])
+    net = Str_Of(dev.GetConnectionType())
+    if net = "WiFiConnection" then net = "Wi-Fi"
+    if net = "WiredConnection" then net = L("Cable")
+    if net = "" then net = L("Sin conexión")
+    out.Push([L("Red"), net + "  ·  " + Net_Ip()])
+    level = ""
+    try
+        level = "  ·  " + Str_Of(dev.GetGeneralMemoryLevel())
+    catch e
+        level = ""
+    end try
+    out.Push([L("Memoria libre"), Mem_FreeMb().ToStr() + " MB" + level])
+    try
+        up = Int(CreateObject("roAppManager").GetUptime().TotalSeconds() / 60)
+        out.Push([L("App abierta hace"), up.ToStr() + " min"])
+    catch e
+        up = 0
+    end try
+    out.Push([L("Idioma"), Str_Of(dev.GetCurrentLocale()) + "  ·  " + Str_Of(dev.GetCountryCode())])
+    integ = St_Integrations()
+    yes = L("Sí")
+    no = L("No")
+    out.Push([L("Cuenta de Nuvio"), Set_YesNo(integ.nuvioAccess <> "", yes, no)])
+    out.Push([L("Perfil"), Str_Of(St_ActiveProfile().name)])
+    out.Push([L("Complementos"), St_Addons().Count().ToStr()])
+    out.Push(["HEVC / 4K", Set_YesNo(Device_CanHevc(), yes, no) + " / " + Set_YesNo(Device_Can4K(), yes, no)])
+    return out
 end function
 
 function Settings_Model() as object
@@ -274,6 +341,7 @@ function Settings_Model() as object
     content.rows.Push(Set_Row("reload", L("Recargar catálogos"), "", ""))
     cols = St_ReadFile("collections_" + profile.id)
     content.rows.Push(Set_Header(L("Colecciones")))
+    content.rows.Push(Set_Row("collectionsEdit", L("Crear y editar colecciones"), L("Desde la página del celular, en la pestaña Colecciones. Si iniciaste sesión, se guardan en tu cuenta de Nuvio."), ""))
     if type(cols) = "roArray" and cols.Count() > 0
         hiddenRows = prefs.hidden
         for each col in cols
@@ -286,7 +354,7 @@ function Settings_Model() as object
             end if
         end for
     else
-        content.rows.Push(Set_Info("noCollections", L("Sin colecciones"), L("Las colecciones se traen de tu cuenta de Nuvio al sincronizar."), ""))
+        content.rows.Push(Set_Info("noCollections", L("Sin colecciones"), L("Créalas desde la página del celular o tráelas de tu cuenta de Nuvio al sincronizar."), ""))
     end if
 
     integration = { id: "integration", label: L("Integraciones"), subtitle: L("Administrar integraciones disponibles"), rows: [] }
@@ -421,6 +489,7 @@ function Settings_Model() as object
     trailers.rows.Push(Set_Header(L("Ficha de películas")))
     trailers.rows.Push(Set_Toggle("fullDate", L("Fecha de estreno completa"), L("En las películas, muestra la fecha de estreno completa en lugar de solo el año."), Bool_Of(Set_Pref(prefs, defaults, "fullDate"), true)))
     trailers.rows.Push(Set_Header(L("Ficha de series")))
+    trailers.rows.Push(Set_Toggle("seasonPosters", L("Pósteres de temporada"), L("Muestra las temporadas como pósteres en lugar de pestañas de texto cuando estén disponibles."), Bool_Of(Set_Pref(prefs, defaults, "seasonPosters"), false)))
     trailers.rows.Push(Set_Toggle("hideSpoilers", L("Ocultar spoilers"), L("En los episodios que no has visto, la imagen se ve borrosa y no se muestra la descripción."), Bool_Of(Set_Pref(prefs, defaults, "hideSpoilers"), false)))
     trailers.rows.Push(Set_Toggle("shuffleButton", L("Botón Aleatorio"), L("Aparece en la ficha de las series y reproduce un episodio al azar."), Bool_Of(Set_Pref(prefs, defaults, "shuffleButton"), true)))
     trailers.rows.Push(Set_Header(L("Tráilers")))
@@ -481,6 +550,7 @@ function Settings_Model() as object
     yes = L("Sí")
     no = L("No")
     about.rows.Push(Set_Info("device", L("Tu Roku"), dev.name, ""))
+    about.rows.Push(Set_Row("diagnostics", L("Diagnóstico"), L("Información del Roku y registro de errores para reportar problemas."), ""))
     gifDiag = L("No")
     if m.top.findNode("gifArt") <> invalid then gifDiag = L("Sí")
     gifDiag = gifDiag + "  ·  " + m.top.subtype()
@@ -587,6 +657,8 @@ sub onSettingsEvent()
         startNuvioSync()
     else if row = "partyJoin"
         PartyJoin_Open()
+    else if row = "diagnostics"
+        Diag_Open()
     else if row = "nuvioLogout"
         integ.nuvioAccess = ""
         integ.nuvioRefresh = ""
@@ -689,6 +761,8 @@ sub onSettingsEvent()
         refreshSettings()
     else if row = "addons"
         openMenu("addons", {})
+    else if row = "collectionsEdit"
+        openMenu("phone", {})
     else if row = "catalogs"
         openMenu("catalogs", {})
     else if row = "collection"
@@ -736,7 +810,7 @@ sub onSettingsEvent()
     else if row = "audioLang2"
         Set_OpenLangPicker("audioLang2", L("Idioma de audio secundario"), ["none", "original"])
     else if row = "subLang"
-        Set_OpenLangPicker("subLang", L("Subtítulos preferidos"), ["off"])
+        Set_OpenLangPicker("subLang", L("Subtítulos preferidos"), ["system", "off"])
     else if row = "subLang2"
         Set_OpenLangPicker("subLang2", L("Subtítulos secundarios"), ["off"])
     else if Set_Toggles().DoesExist(row)

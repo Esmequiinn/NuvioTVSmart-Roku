@@ -311,7 +311,7 @@ function Nuvio_Sync() as object
     Nuvio_Ensure()
     integ = St_Integrations()
     if not Nuvio_Configured(integ) or integ.nuvioAccess = "" then return { ok: false, error: L("No has iniciado sesión en Nuvio.") }
-    if St_SyncDirty(St_ActiveProfile().id).Count() > 0 then Nuvio_Push()
+    if St_SyncDirty(St_ActiveProfile().id).Count() > 0 or St_Get("profilesDirty", false) = true then Nuvio_Push()
     rows = Nuvio_Rpc("sync_pull_profiles", {})
     if type(rows) <> "roArray" then return { ok: false, error: L("No se pudieron leer tus perfiles de Nuvio.") }
     profiles = []
@@ -406,7 +406,7 @@ function Nuvio_Sync() as object
             counts.progress = counts.progress + progress.Count()
         end if
         Nuvio_PullSettings(p.id, p.remote, p.id = s.active)
-        Nuvio_PullCollections(p.id, p.remote)
+        if not Bool_Of(St_SyncDirty(p.id).collections, false) then Nuvio_PullCollections(p.id, p.remote)
         Nuvio_PullWatched(p.id, p.remote)
         if p.id = s.active then Nuvio_NextUp(p.id)
     end for
@@ -452,6 +452,11 @@ sub Nuvio_PullCollections(pid as string, index as integer)
     if row.collections_json <> invalid then raw = row.collections_json
     if IsStr(raw) then raw = Json_Parse(raw)
     if type(raw) = "roAssociativeArray" and type(raw.collections) = "roArray" then raw = raw.collections
+    if type(raw) <> "roArray" then return
+    Coll_Save(pid, raw)
+end sub
+
+function Coll_Convert(raw as dynamic) as object
     out = []
     if type(raw) = "roArray"
         for each col in raw
@@ -501,7 +506,12 @@ sub Nuvio_PullCollections(pid as string, index as integer)
             end if
         end for
     end if
-    St_WriteFile("collections_" + pid, out)
+    return out
+end function
+
+sub Coll_Save(pid as string, raw as object)
+    St_WriteFile("collectionsraw_" + pid, raw)
+    St_WriteFile("collections_" + pid, Coll_Convert(raw))
 end sub
 
 function Nuvio_PullAddons(owner as string, index as integer) as dynamic
@@ -781,7 +791,7 @@ function Nuvio_Hex(v as dynamic) as string
 end function
 
 function Nuvio_LayoutFlags() as object
-    return { heroFull: "modern_hero_full_screen_backdrop", classicGradient: "classic_focus_gradient_enabled", heroSection: "hero_section_enabled", posterLabels: "poster_labels_enabled", hideUnreleased: "hide_unreleased_content", fullDate: "show_full_release_date", navModern: "modern_sidebar_enabled", navBlur: "modern_sidebar_blur_enabled", navCollapsed: "sidebar_collapsed_by_default" }
+    return { heroFull: "modern_hero_full_screen_backdrop", classicGradient: "classic_focus_gradient_enabled", heroSection: "hero_section_enabled", posterLabels: "poster_labels_enabled", hideUnreleased: "hide_unreleased_content", fullDate: "show_full_release_date", seasonPosters: "detail_season_posters_enabled", navModern: "modern_sidebar_enabled", navBlur: "modern_sidebar_blur_enabled", navCollapsed: "sidebar_collapsed_by_default" }
 end function
 
 function Nuvio_KeyList(v as dynamic) as dynamic
@@ -994,6 +1004,7 @@ sub Nuvio_MapFeatures(prefs as object, f as object, integ as object, pid as stri
         Nuvio_SetBool(prefs, "posterLabels", ly.poster_labels_enabled)
         Nuvio_SetBool(prefs, "hideUnreleased", ly.hide_unreleased_content)
         Nuvio_SetBool(prefs, "fullDate", ly.show_full_release_date)
+        Nuvio_SetBool(prefs, "seasonPosters", ly.detail_season_posters_enabled)
         Nuvio_SetBool(prefs, "navModern", ly.modern_sidebar_enabled)
         Nuvio_SetBool(prefs, "navBlur", ly.modern_sidebar_blur_enabled)
         Nuvio_SetBool(prefs, "navCollapsed", ly.sidebar_collapsed_by_default)
@@ -1098,12 +1109,23 @@ function Nuvio_Push() as object
     Nuvio_Ensure()
     integ = St_Integrations()
     if not Nuvio_Configured(integ) or integ.nuvioAccess = "" then return { ok: false, error: L("No has iniciado sesión en Nuvio.") }
+    profilesDone = false
+    if St_Get("profilesDirty", false) = true and Nuvio_PushProfiles()
+        St_Set("profilesDirty", false)
+        St_Set("profilesGone", [])
+        profilesDone = true
+    end if
     profile = St_ActiveProfile()
     index = ToInt(profile.remote, 0)
-    if index <= 0 then return { ok: false, error: L("Este perfil no está vinculado a Nuvio.") }
+    if index <= 0
+        if profilesDone then return { ok: true, pushed: ["profiles"] }
+        return { ok: false, error: L("Este perfil no está vinculado a Nuvio.") }
+    end if
     pid = profile.id
     dirty = St_SyncDirty(pid)
     done = []
+    if profilesDone then done.Push("profiles")
+    if Bool_Of(dirty.collections, false) and Nuvio_PushCollections(pid, index) then done.Push("collections")
     if Bool_Of(dirty.addons, false)
         if Bool_Of(profile.primaryAddons, false) or Nuvio_PushAddons(index)
             done.Push("addons")
@@ -1489,6 +1511,7 @@ function Nuvio_WriteSetting(f as object, k as string, p as object) as boolean
     else if k = "subLang" or k = "subLang2"
         a = Str_Of(v)
         if a = "off" or a = "" then a = "none"
+        if a = "system" then a = Lang_Norm(Lang_Device())
         if k = "subLang" then Nuvio_Feature(f, "player_settings").subtitle_preferred_language = a else Nuvio_Feature(f, "player_settings").subtitle_secondary_language = a
     else if k = "forcedSubs"
         Nuvio_Feature(f, "player_settings").subtitle_use_forced_subtitles = Bool_Of(v, false)
@@ -1968,4 +1991,263 @@ function Nuvio_ProgressRefresh() as object
     Nuvio_PullWatched(p.id, index)
     Nuvio_NextUp(p.id)
     return { ok: true }
+end function
+
+function Nuvio_PushProfiles() as boolean
+    rows = Nuvio_Rpc("sync_pull_profiles", {})
+    if type(rows) <> "roArray" then return false
+    keys = ["avatar_color_hex", "uses_primary_addons", "uses_primary_plugins", "avatar_id", "avatar_url", "profile_background_id", "profile_background_url"]
+    remote = {}
+    for each row in rows
+        if type(row) = "roAssociativeArray"
+            i = ToInt(row.profile_index, 0)
+            if i > 0 then remote[i.ToStr()] = row
+        end if
+    end for
+    gone = {}
+    list = St_Get("profilesGone", invalid)
+    if type(list) = "roArray"
+        for each g in list
+            gone[ToInt(g, 0).ToStr()] = true
+        end for
+    end if
+    out = []
+    mine = {}
+    for each p in St_Profiles()
+        i = ToInt(p.remote, 0)
+        if i > 0 and i <= 6 and not mine.DoesExist(i.ToStr())
+            mine[i.ToStr()] = true
+            entry = { profile_index: i, name: Str_Of(p.name), avatar_color_hex: "#3185F5", uses_primary_addons: false, uses_primary_plugins: false, avatar_id: invalid, avatar_url: invalid, profile_background_id: invalid, profile_background_url: invalid }
+            row = remote[i.ToStr()]
+            if type(row) = "roAssociativeArray"
+                for each k in keys
+                    if row.DoesExist(k) then entry[k] = row[k]
+                end for
+            else if Str_Of(p.avatar) <> ""
+                entry.avatar_url = Str_Of(p.avatar)
+            end if
+            color = Str_Of(p.color)
+            if Len(color) = 6 then entry.avatar_color_hex = "#" + color
+            out.Push(entry)
+        end if
+    end for
+    for each k in remote
+        if not mine.DoesExist(k) and not gone.DoesExist(k)
+            row = remote[k]
+            entry = { profile_index: ToInt(k, 0), name: Str_Of(row.name) }
+            for each f in keys
+                if row.DoesExist(f) then entry[f] = row[f]
+            end for
+            out.Push(entry)
+        end if
+    end for
+    if out.Count() = 0 then return false
+    r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_profiles", { p_client_max_profiles: 6, p_profiles: out, p_origin_client_id: St_ClientId() })
+    ok = r.code >= 200 and r.code < 300
+    Dbg_Log("nuvio push profiles " + out.Count().ToStr() + " code=" + r.code.ToStr())
+    return ok
+end function
+
+function Nuvio_PushCollections(pid as string, index as integer) as boolean
+    raw = Coll_Raw(pid)
+    r = Nuvio_Call("POST", "/rest/v1/rpc/sync_push_collections", { p_profile_id: index, p_collections_json: raw, p_origin_client_id: St_ClientId() })
+    Dbg_Log("nuvio push collections " + raw.Count().ToStr() + " code=" + r.code.ToStr())
+    return r.code >= 200 and r.code < 300
+end function
+
+function Coll_Raw(pid as string) as object
+    raw = St_ReadFile("collectionsraw_" + pid)
+    if type(raw) = "roArray" then return raw
+    out = []
+    local = St_ReadFile("collections_" + pid)
+    if type(local) <> "roArray" then return out
+    for each col in local
+        if type(col) = "roAssociativeArray"
+            folders = []
+            if type(col.folders) = "roArray"
+                for each f in col.folders
+                    sources = []
+                    if type(f.sources) = "roArray"
+                        for each src in f.sources
+                            if Str_Of(src.provider) = "addon"
+                                sources.Push({ provider: "addon", addonId: Str_Of(src.addonId), type: Str_Of(src["type"]), catalogId: Str_Of(src.catalogId), genre: Coll_Null(Str_Of(src.genre)) })
+                            else if Str_Of(src.provider) = "tmdb"
+                                sources.Push({ provider: "tmdb", tmdbSourceType: Str_Of(src.tmdbSourceType), title: Str_Of(src.title), tmdbId: Coll_Int(Str_Any(src.tmdbId)), mediaType: Str_Of(src.mediaType), sortBy: Str_Of(src.sortBy), filters: src.filters })
+                            else if Str_Of(src.provider) = "trakt"
+                                sources.Push({ provider: "trakt", title: Str_Of(src.title), traktListId: Str_Of(src.traktListId).ToInt(), mediaType: Str_Of(src.mediaType), sortBy: Str_Of(src.sortBy), sortHow: Str_Of(src.sortHow) })
+                            end if
+                        end for
+                    end if
+                    shape = UCase(Str_Of(f.shape))
+                    if shape <> "POSTER" and shape <> "LANDSCAPE" then shape = "SQUARE"
+                    folder = { id: Str_Of(f.id), title: Str_Of(f.title), coverImageUrl: Coll_Null(Str_Of(f.cover)), focusGifUrl: Coll_Null(Str_Of(f.gif)), coverEmoji: Coll_Null(Str_Of(f.emoji)), tileShape: shape, hideTitle: Bool_Of(f.hideTitle, false), heroBackdropUrl: Coll_Null(Str_Of(f.backdrop)), heroVideoUrl: Coll_Null(Str_Of(f.video)), titleLogoUrl: Coll_Null(Str_Of(f.logo)), sources: sources }
+                    Coll_Catalogs(folder)
+                    folders.Push(folder)
+                end for
+            end if
+            out.Push({ id: Str_Of(col.id), title: Str_Of(col.title), backdropImageUrl: Coll_Null(Str_Of(col.backdrop)), pinToTop: Bool_Of(col.pin, false), viewMode: "TABBED_GRID", showAllTab: true, folders: folders })
+        end if
+    end for
+    return out
+end function
+
+function Coll_Int(text as string) as dynamic
+    if text = "" then return invalid
+    return text.ToInt()
+end function
+
+function Coll_Null(text as string) as dynamic
+    if text = "" then return invalid
+    return text
+end function
+
+sub Coll_Catalogs(folder as object)
+    list = []
+    if type(folder.sources) = "roArray"
+        for each src in folder.sources
+            if type(src) = "roAssociativeArray" and (Str_Of(src.provider) = "" or LCase(Str_Of(src.provider)) = "addon")
+                list.Push({ addonId: Str_Of(src.addonId), type: Str_Of(src["type"]), catalogId: Str_Of(src.catalogId), genre: src.genre })
+            end if
+        end for
+    end if
+    folder["catalogSources"] = list
+end sub
+
+function Coll_Find(list as dynamic, id as string) as integer
+    if type(list) <> "roArray" then return -1
+    for i = 0 to list.Count() - 1
+        if type(list[i]) = "roAssociativeArray" and Str_Any(list[i].id) = id then return i
+    end for
+    return -1
+end function
+
+sub Coll_Move(list as object, i as integer, delta as integer)
+    j = i + delta
+    if i < 0 or j < 0 or j >= list.Count() then return
+    item = list[i]
+    list[i] = list[j]
+    list[j] = item
+end sub
+
+function Coll_Edit(body as object) as string
+    pid = St_ActiveProfile().id
+    raw = Coll_Raw(pid)
+    op = Str_Of(body.op)
+    stamp = CreateObject("roDateTime").AsSeconds().ToStr() + Rnd(9999).ToStr()
+    ci = Coll_Find(raw, Str_Of(body.col))
+    if op = "addCol"
+        title = Str_Of(body.title).Trim()
+        if title = "" then return L("Escribe un nombre.")
+        raw.Push({ id: "col_" + stamp, title: Left(title, 60), backdropImageUrl: invalid, pinToTop: false, viewMode: "TABBED_GRID", showAllTab: true, folders: [] })
+    else
+        if ci < 0 then return L("No se encontró esa colección.")
+        col = raw[ci]
+        if type(col.folders) <> "roArray" then col["folders"] = []
+        fi = Coll_Find(col.folders, Str_Of(body.folder))
+        if op = "renameCol"
+            title = Str_Of(body.title).Trim()
+            if title = "" then return L("Escribe un nombre.")
+            col["title"] = Left(title, 60)
+        else if op = "delCol"
+            raw.Delete(ci)
+        else if op = "moveCol"
+            Coll_Move(raw, ci, ToInt(body.delta, 0))
+        else if op = "pinCol"
+            col["pinToTop"] = Bool_Of(body.value, false)
+        else if op = "addFolder"
+            title = Str_Of(body.title).Trim()
+            if title = "" then return L("Escribe un nombre.")
+            col.folders.Push({ id: "fld_" + stamp, title: Left(title, 60), coverImageUrl: invalid, focusGifUrl: invalid, coverEmoji: invalid, tileShape: "SQUARE", hideTitle: false, heroBackdropUrl: invalid, heroVideoUrl: invalid, titleLogoUrl: invalid, sources: [], catalogSources: [] })
+        else
+            if fi < 0 then return L("No se encontró esa carpeta.")
+            folder = col.folders[fi]
+            if type(folder.sources) <> "roArray" or folder.sources.Count() = 0
+                folder["sources"] = []
+                if type(folder.catalogSources) = "roArray"
+                    for each c in folder.catalogSources
+                        if type(c) = "roAssociativeArray" then folder.sources.Push({ provider: "addon", addonId: Str_Of(c.addonId), type: Str_Of(c["type"]), catalogId: Str_Of(c.catalogId), genre: c.genre })
+                    end for
+                end if
+            end if
+            if op = "editFolder"
+                title = Str_Of(body.title).Trim()
+                if title = "" then return L("Escribe un nombre.")
+                folder["title"] = Left(title, 60)
+                folder["coverImageUrl"] = Coll_Null(Str_Of(body.cover).Trim())
+                folder["coverEmoji"] = Coll_Null(Str_Of(body.emoji).Trim())
+                shape = UCase(Str_Of(body.shape))
+                if shape <> "POSTER" and shape <> "LANDSCAPE" then shape = "SQUARE"
+                folder["tileShape"] = shape
+                folder["hideTitle"] = Bool_Of(body.hideTitle, false)
+            else if op = "delFolder"
+                col.folders.Delete(fi)
+            else if op = "moveFolder"
+                Coll_Move(col.folders, fi, ToInt(body.delta, 0))
+            else if op = "addSource"
+                parts = Str_Of(body.key).Split("|")
+                if parts.Count() < 3 then return L("Elige un catálogo.")
+                for each src in folder.sources
+                    if type(src) = "roAssociativeArray" and Str_Of(src.addonId) = parts[0] and Str_Of(src["type"]) = parts[1] and Str_Of(src.catalogId) = parts[2] then return L("Ese catálogo ya está en la carpeta.")
+                end for
+                folder.sources.Push({ provider: "addon", addonId: parts[0], type: parts[1], catalogId: parts[2], genre: invalid })
+            else if op = "delSource"
+                si = ToInt(body.index, -1)
+                if si < 0 or si >= folder.sources.Count() then return L("No se encontró esa fuente.")
+                folder.sources.Delete(si)
+            else
+                return L("Solicitud no válida.")
+            end if
+            Coll_Catalogs(folder)
+        end if
+    end if
+    Coll_Save(pid, raw)
+    St_MarkDirty("collections")
+    return ""
+end function
+
+function Coll_View(catalogs as dynamic) as object
+    names = {}
+    if type(catalogs) = "roArray"
+        for each c in catalogs
+            if type(c) = "roAssociativeArray" then names[Str_Of(c.key)] = Str_Of(c.name) + " · " + Str_Of(c.addon)
+        end for
+    end if
+    out = []
+    for each col in Coll_Raw(St_ActiveProfile().id)
+        if type(col) = "roAssociativeArray"
+            folders = []
+            if type(col.folders) = "roArray"
+                for each f in col.folders
+                    if type(f) = "roAssociativeArray"
+                        list = f.sources
+                        if type(list) <> "roArray" or list.Count() = 0 then list = f.catalogSources
+                        sources = []
+                        if type(list) = "roArray"
+                            for each src in list
+                                if type(src) = "roAssociativeArray"
+                                    provider = LCase(Str_Of(src.provider))
+                                    label = ""
+                                    if provider = "" or provider = "addon"
+                                        key = Str_Of(src.addonId) + "|" + Str_Of(src["type"]) + "|" + Str_Of(src.catalogId)
+                                        label = names[key]
+                                        if label = invalid then label = Str_Of(src.addonId) + " · " + Str_Of(src.catalogId)
+                                    else if provider = "tmdb"
+                                        label = "TMDB · " + Str_Of(src.title)
+                                    else if provider = "trakt"
+                                        label = "Trakt · " + Str_Of(src.title)
+                                    else
+                                        label = Str_Of(src.provider) + " · " + Str_Of(src.title)
+                                    end if
+                                    sources.Push(label)
+                                end if
+                            end for
+                        end if
+                        folders.Push({ id: Str_Any(f.id), title: Str_Of(f.title), cover: Str_Of(f.coverImageUrl), emoji: Str_Of(f.coverEmoji), shape: UCase(Str_Of(f.tileShape)), hideTitle: Bool_Of(f.hideTitle, false), sources: sources })
+                    end if
+                end for
+            end if
+            out.Push({ id: Str_Any(col.id), title: Str_Of(col.title), pin: Bool_Of(col.pinToTop, false), folders: folders })
+        end if
+    end for
+    return out
 end function
