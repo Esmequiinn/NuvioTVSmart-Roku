@@ -6,13 +6,16 @@ sub execute()
     kind = m.top.kind
     ids = m.top.videoIds
     if type(ids) <> "roArray" then ids = []
+    extra = Str_Of(m.top.extra)
     names = []
     urls = []
+    plain = []
     for each entry in m.top.manifests
         for each vid in ids
             if Addon_Supports(entry.manifest, "subtitles", kind, vid)
                 names.Push(entry.name)
-                urls.Push(Addon_ResourceUrl(entry.base, "subtitles", kind, vid))
+                urls.Push(Addon_ExtraUrl(entry.base, "subtitles", kind, vid, extra))
+                plain.Push(Addon_ResourceUrl(entry.base, "subtitles", kind, vid))
                 exit for
             end if
         end for
@@ -27,13 +30,40 @@ sub execute()
             for each vid in ids
                 if Left(vid, 2) = "tt"
                     names.Push("OpenSubtitles")
-                    urls.Push(Addon_ResourceUrl(base, "subtitles", kind, vid))
+                    urls.Push(Addon_ExtraUrl(base, "subtitles", kind, vid, extra))
+                    plain.Push(Addon_ResourceUrl(base, "subtitles", kind, vid))
                     exit for
                 end if
             end for
         end if
     end if
     results = Http_FetchJsonAll(urls, 15000)
+    if extra <> ""
+        retry = []
+        spots = []
+        for i = 0 to results.Count() - 1
+            data = results[i]
+            if type(data) <> "roAssociativeArray" or type(data.subtitles) <> "roArray"
+                retry.Push(plain[i])
+                spots.Push(i)
+            end if
+        end for
+        if retry.Count() > 0
+            again = Http_FetchJsonAll(retry, 15000)
+            for j = 0 to again.Count() - 1
+                results[spots[j]] = again[j]
+            end for
+        end if
+    end if
+    report = []
+    for i = 0 to results.Count() - 1
+        found = 0
+        if type(results[i]) = "roAssociativeArray" and type(results[i].subtitles) = "roArray" then found = results[i].subtitles.Count()
+        report.Push(Str_Of(names[i]) + "=" + found.ToStr())
+    end for
+    note = "no"
+    if extra <> "" then note = "si"
+    Dbg_Log("subs " + kind + " datos del archivo=" + note + " " + report.Join(", "))
     origLang = Str_Of(m.top.originalLang)
     pref1 = Lang_Resolve(Str_Of(St_Pref("subLang")), origLang)
     pref2 = Lang_Resolve(Str_Of(St_Pref("subLang2")), origLang)

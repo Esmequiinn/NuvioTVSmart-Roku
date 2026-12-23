@@ -164,8 +164,102 @@ function Tmdb_Enrich(merged as object, integ as object, kind as string, id as st
             merged.trailerYt.Push(k)
         end for
     end if
+    if media = "tv" and type(d.seasons) = "roArray"
+        if type(merged.seasonPosters) <> "roAssociativeArray" then merged.seasonPosters = {}
+        for each s in d.seasons
+            if type(s) = "roAssociativeArray" and Str_Of(s.poster_path) <> ""
+                k = "s" + ToInt(s.season_number, -1).ToStr()
+                if not merged.seasonPosters.DoesExist(k) then merged.seasonPosters[k] = "https://image.tmdb.org/t/p/w342" + s.poster_path
+            end if
+        end for
+    end if
     if media = "tv" then Tmdb_Episodes(merged, key, lang, tmdbId, d)
     return true
+end function
+
+sub Season_Posters(target as object, meta as object)
+    found = {}
+    extras = meta.app_extras
+    if type(extras) = "roAssociativeArray"
+        for each list in [extras.seasonPosters, extras.seasonPosterByNumber]
+            if found.Count() = 0 and type(list) = "roAssociativeArray"
+                for each k in list
+                    n = ToInt(k.Trim(), -1)
+                    if n.ToStr() <> k.Trim() then n = -1
+                    if n >= 0 and Str_Of(list[k]).Trim() <> "" then found["s" + n.ToStr()] = Str_Of(list[k]).Trim()
+                end for
+            end if
+        end for
+        list = extras.seasonPosters
+        if found.Count() = 0 and type(list) = "roArray" and list.Count() > 0
+            numbers = Season_Numbers(meta.videos)
+            positive = []
+            for each n in numbers
+                if n > 0 then positive.Push(n)
+            end for
+            order = []
+            if numbers.Count() = list.Count()
+                order = numbers
+            else if positive.Count() = list.Count()
+                order = positive
+            else if positive.Count() > 0 and list.Count() = positive.Count() + 1 and Str_Of(list[0]) = ""
+                order = [0]
+                order.Append(positive)
+            else
+                for i = 1 to list.Count()
+                    order.Push(i)
+                end for
+            end if
+            for i = 0 to list.Count() - 1
+                url = Str_Of(list[i]).Trim()
+                if url <> "" then found["s" + order[i].ToStr()] = url
+            end for
+        end if
+    end if
+    if type(meta.videos) = "roArray"
+        for each v in meta.videos
+            if type(v) = "roAssociativeArray"
+                url = Str_Of(v.seasonPoster).Trim()
+                if url = "" then url = Str_Of(v.season_poster_path).Trim()
+                k = "s" + ToInt(v.season, -1).ToStr()
+                if url <> "" and not found.DoesExist(k) then found[k] = url
+            end if
+        end for
+    end if
+    if found.Count() = 0 then return
+    if type(target.seasonPosters) <> "roAssociativeArray" then target.seasonPosters = {}
+    for each k in found
+        if not target.seasonPosters.DoesExist(k) then target.seasonPosters[k] = found[k]
+    end for
+end sub
+
+function Season_Numbers(videos as dynamic) as object
+    seen = {}
+    out = []
+    if type(videos) <> "roArray" then return out
+    for each v in videos
+        if type(v) = "roAssociativeArray"
+            n = ToInt(v.season, -1)
+            if n >= 0 and not seen.DoesExist(n.ToStr())
+                seen[n.ToStr()] = true
+                idx = out.Count()
+                for i = 0 to out.Count() - 1
+                    if n < out[i]
+                        idx = i
+                        exit for
+                    end if
+                end for
+                out.Push(n)
+                j = out.Count() - 1
+                while j > idx
+                    out[j] = out[j - 1]
+                    j = j - 1
+                end while
+                out[idx] = n
+            end if
+        end if
+    end for
+    return out
 end function
 
 sub Tmdb_More(merged as object, d as object, media as string, key as string, lang as string)
@@ -507,6 +601,7 @@ sub Meta_Merge(target as object, meta as object)
             end for
         end if
     end for
+    Season_Posters(target, meta)
     hints = meta.behaviorHints
     if type(hints) = "roAssociativeArray" and target.defaultVideoId = invalid
         if IsStr(hints.defaultVideoId) then target.defaultVideoId = hints.defaultVideoId

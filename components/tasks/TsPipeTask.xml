@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="TsPipeTask" extends="Task">
+    <interface>
+        <field id="url" type="string" />
+        <field id="headers" type="assocarray" />
+        <field id="audio" type="integer" value="-1" />
+        <field id="stop" type="boolean" value="false" />
+        <field id="port" type="integer" value="0" />
+        <field id="size" type="string" value="" />
+        <field id="duration" type="float" value="0" />
+        <field id="tracks" type="array" />
+        <field id="ready" type="boolean" alwaysNotify="true" />
+        <field id="failed" type="string" alwaysNotify="true" />
+        <field id="landed" type="float" value="-1" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/tasks/TsPipeTask.brs" />
+</component>

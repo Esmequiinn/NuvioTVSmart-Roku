@@ -229,6 +229,8 @@ function Srv_State() as object
         integrations: Srv_Integrations()
         iptv: Srv_IptvState()
         version: Srv_Version()
+        collections: Coll_View(m.top.catalogs)
+        linked: St_NuvioLinked()
     }
 end function
 
@@ -252,6 +254,10 @@ function Srv_Apply(body as dynamic) as object
         if added = 0 then return Srv_Fail(res, L("No se encontraron addons nuevos en esa colección."))
         res.message = L("Se agregaron ") + added.ToStr() + " addons."
         if added = 1 then res.message = L("Se agregó 1 addon.")
+    else if act = "collection"
+        problem = Coll_Edit(body)
+        if problem <> "" then return Srv_Fail(res, problem)
+        res.message = L("Guardado.")
     else if act = "setCatalogHidden"
         cats = m.top.catalogs
         if type(cats) <> "roArray" then cats = []
@@ -270,7 +276,10 @@ function Srv_Apply(body as dynamic) as object
         if not St_RenameProfile(Str_Of(body.id), Str_Of(body.name)) then return Srv_Fail(res, L("No se pudo cambiar el nombre."))
         res.what = "profiles"
     else if act = "deleteProfile"
-        if not St_DeleteProfile(Str_Of(body.id)) then return Srv_Fail(res, L("Debe quedar al menos un perfil."))
+        if not St_DeleteProfile(Str_Of(body.id))
+            if St_NuvioLinked() and Str_Of(body.id) = "n1" then return Srv_Fail(res, L("El perfil principal de tu cuenta de Nuvio no se puede eliminar."))
+            return Srv_Fail(res, L("Debe quedar al menos un perfil."))
+        end if
         res.message = L("Perfil eliminado.")
     else if act = "useProfile"
         if not St_SetActiveProfile(Str_Of(body.id)) then return Srv_Fail(res, L("No se encontró ese perfil."))
