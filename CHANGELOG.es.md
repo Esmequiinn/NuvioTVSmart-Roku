@@ -4,6 +4,32 @@ Aquí están todos los cambios importantes de Nuvio TV para Roku. Este registro 
 
 [English](CHANGELOG.md) · **Español**
 
+## [0.2.2] - 2026-12-22
+
+### Agregado
+- **Diagnóstico** en **Ajustes → Acerca de → Diagnóstico**: muestra el modelo de tu Roku, Roku OS, la red, la memoria libre y el registro del canal, con lo más nuevo arriba. Presiona OK para ver solo errores y avisos. Solo se lee cuando lo abres, así que no gasta memoria ni procesador mientras usas la app. El registro ahora también anota qué fuente empezó a reproducirse, los errores del reproductor, los cierres inesperados y qué subtítulos dio cada complemento.
+- **Biblioteca por categorías**: **Mi lista** se divide en **Películas**, **Series** y los demás tipos que guardes (como canales de TV), para no tener que buscar entre todo.
+- **Los perfiles creados en el Roku se guardan en tu cuenta de Nuvio** si iniciaste sesión, así que aparecen en Nuvio en tus otros dispositivos. Cambiar el nombre o el color de un perfil y eliminarlo también se sincroniza. Con una cuenta de Nuvio puedes tener hasta 6 perfiles, y el principal no se puede eliminar.
+- **Crear y editar colecciones** desde la página del celular, en la nueva pestaña **Colecciones**: crea colecciones, agrega carpetas, cambia su nombre, portada, emoji y forma, agrega catálogos de tus addons, cambia el orden de todo y fija una colección arriba en el inicio. Si iniciaste sesión, los cambios se guardan en tu cuenta de Nuvio, en el perfil que estás usando. Lo encuentras en **Ajustes → Contenido y descubrimiento → Crear y editar colecciones**.
+- **Etiqueta "Externo" en el menú de subtítulos**: los subtítulos que no vienen dentro del video (del addon, del servidor o de OpenSubtitles) ahora dicen "Externo", para distinguirlos de los integrados. De [@mackay508](https://github.com/mackay508) ([PR #50](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/50)).
+- **Pósteres de temporada** en **Ajustes → Diseño → Ficha de series**: las temporadas de una serie se ven como pósteres en lugar de pestañas de texto, como en Nuvio. Los pósteres vienen del addon o de TMDB, y si una temporada no tiene, se usa el póster de la serie. Viene apagado y se sincroniza con tu cuenta de Nuvio.
+
+### Cambiado
+- **Subtítulos que coinciden mejor con tu archivo**: cuando empieza una fuente, el canal vuelve a pedir los subtítulos a los complementos (y a OpenSubtitles) con el nombre, el tamaño y el hash del archivo cuando el complemento los trae, como hace Nuvio. Así pueden darte subtítulos hechos para esa versión exacta, que deberían desfasarse menos. Si un complemento no acepta esos datos, se le piden de la forma de siempre.
+- **Pantalla**: Roku no deja que las apps acerquen o estiren el video, y la opción **Zoom ligero** mostraba líneas en algunas teles, así que se quitó. **Pantalla** en el reproductor ahora explica cómo cambiar el tamaño de la imagen, y en las Roku TV presionar * mientras ves algo abre el menú de imagen de la tele.
+- En la ficha de películas y series, los botones que están junto a **Reproducir** o **Continuar** ahora solo muestran su icono, y cada uno se abre con su nombre cuando te pones sobre él. Siempre caben en una sola fila, así que **Mi lista** ya no se baja a otra línea.
+- **Subtítulos preferidos** ahora viene en **Del sistema** (el idioma de tu Roku) en lugar de Español, y **Del sistema** ahora es una opción en **Ajustes → Reproducción → Subtítulos preferidos**. Si tenías Español, se cambia una vez a Del sistema. Si quieres Español, vuelve a elegirlo. De [@mackay508](https://github.com/mackay508) ([PR #49](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/49)).
+- La página del log (`http://IP_DE_TU_ROKU:8888/log`) anota cuando elegir los subtítulos o el reproductor tardan más de medio segundo, para ayudar a encontrar subtítulos que salen tarde. De [@mackay508](https://github.com/mackay508) ([PR #46](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/46)).
+- Las tareas que cargan cosas en segundo plano ya no hacen esperar a la pantalla cada vez que leen tus datos, y el canal revisa dónde están sus archivos guardados una sola vez al abrir. Esto debería hacer que el canal se sienta más fluido mientras carga. Basado en el [PR #48](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/48) de [@mackay508](https://github.com/mackay508).
+
+### Arreglado
+- En la ficha de series, cuando un episodio tiene un nombre muy largo, el botón de reproducir ahora solo muestra la temporada y el episodio (como **Reproducir  T1:E1**) en lugar de un nombre largo y cortado. Además, el tráiler ya no empieza solo mientras recorres las temporadas, los episodios o las pestañas de abajo, lo que las ocultaba y hacía que los pósteres de temporada se vieran mal.
+- En el reproductor, la última fuente del panel de **Fuentes** siempre salía cortada abajo. Ahora se ve completa.
+- **Las películas y episodios en formato .ts** ahora se reproducen mucho mejor. El canal pasa el archivo por un pequeño servidor dentro del Roku, así que arranca y salta sin esperas largas:
+  - Todas las pistas de audio del archivo salen en **Pistas de audio**, y el canal empieza con la de tu idioma de audio.
+  - Adelantar y retroceder salta directo a ese punto, sin imágenes pixeleadas, y la barra marca el tiempo real.
+  - Si un enlace no lo permite, el canal lo reproduce de la forma de siempre.
+
 ## [0.2.1] - 2026-12-14
 
 ### Agregado

@@ -16,7 +16,7 @@
 
 </div>
 
-Este es un canal de Roku no oficial basado en [Nuvio](https://github.com/NuvioMedia). Está en **beta**: la versión actual es la **0.2.1**. Te permite explorar y reproducir contenido de addons estilo Stremio en cualquier Roku TV o stick de Roku.
+Este es un canal de Roku no oficial basado en [Nuvio](https://github.com/NuvioMedia). Está en **beta**: la versión actual es la **0.2.2**. Te permite explorar y reproducir contenido de addons estilo Stremio en cualquier Roku TV o stick de Roku.
 
 **Nuvio TV ya está en la [tienda de canales de Roku](https://channelstore.roku.com/es-mx/details/ecc53316c7c9f9a329cd5c50a61d9e13:037650bde6a51ccb99e22852d4b0b62e/nuvio-tv).** También la encuentras si buscas "Nuvio TV" en la Tienda de streaming de tu Roku.
 
@@ -41,7 +41,7 @@ Este es un canal de Roku no oficial basado en [Nuvio](https://github.com/NuvioMe
 - Descubrir: explora cualquier catálogo de tus addons por tipo, catálogo y género, desde Buscar o con su propio lugar en el menú lateral
 - Perfiles, con addons compartidos o por perfil
 - Mi lista y Seguir viendo
-- Página de configuración desde el celular: agrega addons, importa colecciones y administra catálogos y ajustes desde el navegador de tu celular
+- Página de configuración desde el celular: agrega addons, crea, edita e importa colecciones y administra catálogos y ajustes desde el navegador de tu celular
 - Pantalla de inicio de sesión estilo Nuvio la primera vez que abres el canal, o sigue sin cuenta y agrega addons desde el celular o la TV
 - Inicio de sesión con tu cuenta de Nuvio (QR o correo) con sincronización en ambos sentidos de perfiles, addons, biblioteca, avance, ajustes y catálogos del inicio
 - Colecciones de Nuvio (con fuentes de addons, TMDB y Trakt), fotos de perfil y color del tema de tu cuenta
@@ -155,7 +155,7 @@ Algunas funciones todavía no se han probado. Si pruebas alguna de las marcadas 
 | Edición con IPTV (M3U, Xtream, guía, favoritos) | ✅ Funciona |
 | Películas y series de IPTV (filas en el inicio, Ver todo, búsqueda, detalles y Corregir coincidencia) | ⚠️ Sin probar |
 | Recorrer la guía desde la barra del canal de IPTV | ⚠️ Sin probar |
-| Zoom de pantalla en el reproductor y en IPTV | ⚠️ Sin probar |
+| Tamaño de imagen con el menú de imagen de la Roku TV (presiona * mientras ves algo) | ⚠️ Sin probar |
 | Ver todo en bibliotecas de Jellyfin, Emby y Plex, y Tus servidores en Biblioteca | ⚠️ Sin probar |
 | Trakt, Simkl y MDBList por separado en cada perfil | ⚠️ Sin probar |
 | Compartir una lista de IPTV con los perfiles que elijas | ⚠️ Sin probar |
@@ -184,6 +184,14 @@ Algunas funciones todavía no se han probado. Si pruebas alguna de las marcadas 
 | Reloj de 24 horas | ⚠️ Sin probar |
 | Fecha de estreno completa en la ficha de películas | ⚠️ Sin probar |
 | Versión de la tienda de Roku (aviso de novedades, abrir desde la búsqueda de Roku) | ⚠️ Sin probar |
+| Películas y episodios .ts (todos los audios, adelantar rápido) | ✅ Funciona |
+| Perfiles creados en el Roku guardados en tu cuenta de Nuvio | ⚠️ Sin probar |
+| Crear y editar colecciones desde la página del celular (se guardan en tu cuenta de Nuvio) | ⚠️ Sin probar |
+| Etiqueta "Externo" en subtítulos y Del sistema como idioma de subtítulos preferido | ⚠️ Sin probar |
+| Pósteres de temporada en la ficha de series | ⚠️ Sin probar |
+| Pantalla de diagnóstico (Ajustes → Acerca de) | ⚠️ Sin probar |
+| Biblioteca dividida por categorías | ⚠️ Sin probar |
+| Subtítulos pedidos con el nombre, tamaño y hash del archivo | ⚠️ Sin probar |
 
 ### Limitaciones conocidas
 
@@ -194,7 +202,7 @@ Algunas funciones todavía no se han probado. Si pruebas alguna de las marcadas 
 - Roku no puede decodificar audio TrueHD ni DTS-HD, que usan la mayoría de los archivos REMUX. Esas pistas de audio no aparecen en el reproductor. El canal prefiere otras fuentes para la reproducción automática.
 - El 4K (HEVC arriba de 1080p) solo se reproduce cuando tu Roku y tu tele están en modo 4K. Los canales no pueden cambiar el modo de pantalla, así que configúralo en tu Roku en **Ajustes → Tipo de pantalla → Detectar automáticamente**. Si tu tele soporta 4K, el Roku se quedará en 4K.
 - Los GIF animados de las colecciones solo se mueven en los modelos de Roku que soportan imágenes animadas. Los modelos más viejos muestran la imagen de portada.
-- Los perfiles creados en el Roku y los cambios a las colecciones no se envían a tu cuenta de Nuvio. Las colecciones solo se pueden ver.
+- Con una cuenta de Nuvio puedes tener hasta 6 perfiles, igual que en Nuvio, y el perfil principal de la cuenta no se puede eliminar desde el Roku.
 - Roku no puede mostrar emojis. Las banderas en las descripciones de las fuentes se muestran como el nombre del idioma y los demás emojis se quitan.
 - Watch Party revisa la sala cada 2.5 segundos y manda al instante los cambios de reproducir, pausar y adelantar, así que puede haber 1 o 2 segundos de diferencia con las demás personas.
 - Los plugins de Nuvio no están disponibles, porque necesitan JavaScript y Roku no puede ejecutarlo.

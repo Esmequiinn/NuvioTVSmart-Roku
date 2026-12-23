@@ -4,6 +4,32 @@ All notable changes to Nuvio TV for Roku are listed here. This changelog only co
 
 **English** · [Español](CHANGELOG.es.md)
 
+## [0.2.2] - 2026-12-22
+
+### Added
+- **Diagnostics** in **Settings → About → Diagnostics**: shows your Roku model, Roku OS, network, free memory and the channel's log, newest first. Press OK to see only errors and warnings. It's only read when you open it, so it doesn't use memory or processor while you use the app. The log now also notes which source started playing, player errors, crashes and which subtitles each add-on returned.
+- **Library by category**: **My List** is split into **Movies**, **Series** and the other types you save (like TV channels), so you don't have to look through everything.
+- **Profiles created on the Roku are saved to your Nuvio account** when you're signed in, so they show up in Nuvio on your other devices. Changing a profile's name or color and deleting it also syncs. With a Nuvio account you can have up to 6 profiles, and the main one can't be deleted.
+- **Create and edit collections** from the phone page, in the new **Collections** tab: create collections, add folders, change their name, cover, emoji and shape, add catalogs from your addons, reorder everything and pin a collection to the top of Home. If you're signed in, the changes are saved to your Nuvio account in the profile you're using. You can find it in **Settings → Content & Discovery → Create and edit collections**.
+- **"External" tag in the subtitles menu**: subtitles that don't come inside the video (from the addon, the server or OpenSubtitles) now say "External", so you can tell them apart from the built-in ones. By [@mackay508](https://github.com/mackay508) ([PR #50](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/50)).
+- **Season posters** in **Settings → Layout → Series page**: the seasons of a series show as posters instead of text tabs, like in Nuvio. The posters come from the addon or from TMDB, and if a season has none, the series poster is used. Off by default, and it syncs with your Nuvio account.
+
+### Changed
+- **Subtitles that match your file better**: when a source starts, the channel asks the subtitle add-ons (and OpenSubtitles) again with the file's name, size and hash when the add-on provides them, like Nuvio does. This helps them return subtitles made for that exact release, which should be out of sync less often. If an add-on doesn't accept that data, the channel asks it the usual way.
+- **Screen**: Roku doesn't let apps zoom or stretch the video, and the old **Light zoom** option showed lines on some TVs, so it was removed. **Screen** in the player now explains how to change the picture size, and on Roku TVs pressing * while watching opens the TV's own picture menu.
+- On the movie and series page, the buttons next to **Play** or **Resume** now show only their icon, and each one opens up with its name when you move to it. They always fit in one row, so **My List** no longer drops to a second line.
+- **Preferred subtitles** now default to **System** (your Roku's language) instead of Spanish, and **System** is now an option in **Settings → Playback → Preferred subtitles**. If you had Spanish, it changes to System once. If you want Spanish, choose it again. By [@mackay508](https://github.com/mackay508) ([PR #49](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/49)).
+- The log page (`http://YOUR_ROKU_IP:8888/log`) notes when picking subtitles or the player takes more than half a second, to help find subtitles that show up late. By [@mackay508](https://github.com/mackay508) ([PR #46](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/46)).
+- Tasks that load things in the background no longer make the screen wait every time they read your data, and the channel checks where its saved files are once when it starts. This should make the channel feel smoother while things load. Based on [PR #48](https://github.com/Esmequiinn/NuvioTVSmart-Roku/pull/48) by [@mackay508](https://github.com/mackay508).
+
+### Fixed
+- On the series page, when an episode has a very long name, the play button now shows only the season and episode (like **Play  S1:E1**) instead of a long, cut-off name. The trailer also no longer starts by itself while you browse the seasons, episodes or tabs below, which hid them and made the season posters look wrong.
+- In the player, the last source in the **Sources** panel was always cut off at the bottom. Now it shows complete.
+- **Movies and episodes in .ts format** now play much better. The channel streams the file through a small server inside the Roku, so it starts and jumps without long waits:
+  - All the audio tracks of the file show up in **Audio tracks**, and the channel starts with the one in your audio language.
+  - Fast forward and rewind jump straight to that point, without pixelated images, and the progress bar shows the real time.
+  - If a link doesn't allow it, the channel plays it the usual way.
+
 ## [0.2.1] - 2026-12-14
 
 ### Added
