@@ -48,14 +48,14 @@ end sub
 sub startTrailer()
     m.global.setField("uiAct", "DetailsScreen.startTrailer")
     t = m.top.trailer
-    if t = invalid or Str_Of(t.url) = "" or not m.top.visible or not m.top.isInFocusChain() or m.opts.visible then return
+    if t = invalid or Str_Of(t.url) = "" or not m.top.visible or not m.top.isInFocusChain() or m.opts.visible or m.zone <> "buttons" then return
     m.wantVideo = true
     m.video.content = Trailer_Content(t)
     m.video.control = "play"
 end sub
 
 sub onTrailerState()
-    m.global.setField("uiAct", "DetailsScreen.onTrailerState")
+    if m.global.hasField("uiAct") then m.global.setField("uiAct", "DetailsScreen.onTrailerState")
     state = m.video.state
     if state = "playing" and (not Bool_Of(m.wantVideo, false) or not m.top.visible)
         m.video.control = "stop"
@@ -94,7 +94,7 @@ sub endTrailer()
 end sub
 
 sub onVisible()
-    m.global.setField("uiAct", "DetailsScreen.onVisible")
+    if m.global.hasField("uiAct") then m.global.setField("uiAct", "DetailsScreen.onVisible")
     if not m.top.visible then stopTrailer()
 end sub
 
@@ -133,29 +133,36 @@ sub onExtra()
         chips = m.lower.createChild("Group")
         chips.translation = [160, y]
         x = 0
+        m.seasonPosterMode = Bool_Of(ex.seasonPosters, false)
         for i = 0 to seasons.Count() - 1
-            g = chips.createChild("Group")
-            g.translation = [x, 0]
-            bg = g.createChild("Poster")
-            bg.uri = "pkg:/images/pill60.9.png"
-            bg.height = 60
-            lbl = g.createChild("Label")
-            lbl.font = "font:SmallBoldSystemFont"
-            lbl.font.size = 28
-            lbl.height = 60
-            lbl.vertAlign = "center"
-            lbl.translation = [30, 0]
-            lbl.text = Str_Of(seasons[i].label)
-            w = Int(lbl.boundingRect().width)
-            est = Len(lbl.text) * 15
-            if w < est then w = est
-            bg.width = w + 60
-            m.seasonNodes.Push({ bg: bg, label: lbl, x: x, w: w + 60 })
-            x = x + w + 76
+            if m.seasonPosterMode
+                m.seasonNodes.Push(Season_PosterNode(chips, seasons[i], x))
+                x = x + 188
+            else
+                g = chips.createChild("Group")
+                g.translation = [x, 0]
+                bg = g.createChild("Poster")
+                bg.uri = "pkg:/images/pill60.9.png"
+                bg.height = 60
+                lbl = g.createChild("Label")
+                lbl.font = "font:SmallBoldSystemFont"
+                lbl.font.size = 28
+                lbl.height = 60
+                lbl.vertAlign = "center"
+                lbl.translation = [30, 0]
+                lbl.text = Str_Of(seasons[i].label)
+                w = Int(lbl.boundingRect().width)
+                est = Len(lbl.text) * 15
+                if w < est then w = est
+                bg.width = w + 60
+                m.seasonNodes.Push({ bg: bg, label: lbl, x: x, w: w + 60 })
+                x = x + w + 76
+            end if
         end for
         m.chips = chips
         m.chipOff = 0
         y = y + 96
+        if m.seasonPosterMode then y = y + 200
         m.layoutInfo.episodesY = y
         m.epGroup = m.lower.createChild("Group")
         m.epGroup.translation = [160, y]
@@ -552,7 +559,19 @@ sub paintLower()
     Seasons_Scroll()
     for i = 0 to m.seasonNodes.Count() - 1
         n = m.seasonNodes[i]
-        if m.zone = "seasons" and i = m.seasonIndex and m.top.isInFocusChain()
+        if n.ring <> invalid
+            focused = m.zone = "seasons" and i = m.seasonIndex and m.top.isInFocusChain()
+            n.ring.visible = focused or i = m.seasonIndex
+            if focused
+                n.ring.blendColor = m.top.accent
+                n.label.color = "0xFFFFFFFF"
+            else if i = m.seasonIndex
+                n.ring.blendColor = "0xFFFFFF40"
+                n.label.color = "0xFFFFFFFF"
+            else
+                n.label.color = "0xB3B3B3FF"
+            end if
+        else if m.zone = "seasons" and i = m.seasonIndex and m.top.isInFocusChain()
             n.bg.blendColor = "0xFFFFFFFF"
             n.label.color = "0x0D0D0DFF"
         else if i = m.seasonIndex
@@ -608,6 +627,40 @@ sub paintLower()
     m.page.translation = [0, target]
     m.statusLabel.visible = m.zone = "buttons" and not m.top.trailerPlaying
 end sub
+
+function Season_PosterNode(parent as object, season as object, x as integer) as object
+    g = parent.createChild("Group")
+    g.translation = [x, 0]
+    mask = g.createChild("MaskGroup")
+    mask.maskUri = "pkg:/images/mask_poster.png"
+    Mask_Apply(mask, 160, 240)
+    base = mask.createChild("Rectangle")
+    base.width = 160
+    base.height = 240
+    base.color = "0x262626FF"
+    pic = mask.createChild("Poster")
+    pic.width = 160
+    pic.height = 240
+    pic.loadWidth = 160
+    pic.loadHeight = 240
+    pic.loadDisplayMode = "scaleToZoom"
+    pic.uri = Img_Sized(Str_Of(season.poster), "w342")
+    Mask_Caps(g, 160, 240, 16, "0x0C0C0FFF")
+    ring = g.createChild("Poster")
+    ring.uri = "pkg:/images/iring.9.png"
+    ring.width = 160
+    ring.height = 240
+    ring.visible = false
+    lbl = g.createChild("Label")
+    lbl.font = "font:SmallBoldSystemFont"
+    lbl.font.size = 22
+    lbl.color = "0xB3B3B3FF"
+    lbl.translation = [0, 252]
+    lbl.width = 160
+    lbl.horizAlign = "center"
+    lbl.text = Str_Of(season.label)
+    return { ring: ring, label: lbl, x: x, w: 160 }
+end function
 
 sub Seasons_Scroll()
     if m.chips = invalid or m.seasonNodes.Count() = 0 then return
@@ -768,12 +821,9 @@ sub buildButtons()
         label.height = 76
         label.vertAlign = "center"
         width = Int(label.boundingRect().width) + 112
-        if d.label = ""
-            width = 76
-            icon.translation = [20, 20]
-        end if
+        if d.label = "" then width = 76
         pill.width = width
-        m.buttons.Push({ id: d.id, pill: pill, icon: icon, label: label, group: g, width: width, line: 0 })
+        m.buttons.Push({ id: d.id, pill: pill, icon: icon, label: label, group: g, width: width, full: width })
     end for
     Buttons_Place()
     if m.index >= m.buttons.Count() then m.index = 0
@@ -786,26 +836,36 @@ function Det_LowerY() as integer
 end function
 
 sub Buttons_Place()
-    limit = 1660
-    x = 0
-    line = 0
-    lineX = [0, 0]
-    for each b in m.buttons
-        if line = 0 and x > 0 and x + b.width > limit then line = 1
-        b.line = line
-        b.group.translation = [lineX[line], line * 92]
-        lineX[line] = lineX[line] + b.width + 20
-        x = lineX[0]
-    end for
+    Buttons_Layout(false)
     m.lowerY = 900
-    if line = 1 then m.lowerY = 992
     m.lower.translation = [0, m.lowerY]
     m.statusLabel.translation = [160, m.lowerY - 80]
+end sub
+
+sub Buttons_Layout(focused as boolean)
+    x = 0
+    for i = 0 to m.buttons.Count() - 1
+        b = m.buttons[i]
+        wide = i = 0 or (focused and i = m.index) or b.full <= 76
+        if wide
+            b.width = b.full
+            b.label.visible = b.full > 76
+            if b.full > 76 then b.icon.translation = [28, 20] else b.icon.translation = [20, 20]
+        else
+            b.width = 76
+            b.label.visible = false
+            b.icon.translation = [20, 20]
+        end if
+        b.pill.width = b.width
+        b.group.translation = [x, 0]
+        x = x + b.width + 20
+    end for
 end sub
 
 sub paint()
     m.global.setField("uiAct", "DetailsScreen.paint")
     focused = m.top.isInFocusChain() and m.zone = "buttons"
+    Buttons_Layout(focused)
     for i = 0 to m.buttons.Count() - 1
         b = m.buttons[i]
         if focused and i = m.index
@@ -835,20 +895,6 @@ function onKeyEvent(key as string, press as boolean) as boolean
         m.trailerTimer.control = "start"
     end if
     if m.zone <> "buttons" then return lowerKey(key)
-    if key = "down" and m.buttons.Count() > 0 and m.buttons[m.index].line = 0
-        for i = 0 to m.buttons.Count() - 1
-            if m.buttons[i].line = 1
-                m.index = i
-                paint()
-                return true
-            end if
-        end for
-    end if
-    if key = "up" and m.buttons.Count() > 0 and m.buttons[m.index].line = 1
-        m.index = 0
-        paint()
-        return true
-    end if
     if key = "down"
         if m.seasonNodes.Count() > 0
             m.zone = "seasons"

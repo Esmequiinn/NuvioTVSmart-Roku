@@ -148,7 +148,7 @@ function canJoin() as boolean
 end function
 
 sub paint()
-    m.global.setField("uiAct", "PartyJoin.paint")
+    if m.global.hasField("uiAct") then m.global.setField("uiAct", "PartyJoin.paint")
     if m.keyNodes = invalid then return
     for r = 0 to m.keyNodes.Count() - 1
         for c = 0 to m.keyNodes[r].Count() - 1

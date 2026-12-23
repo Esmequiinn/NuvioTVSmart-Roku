@@ -136,7 +136,7 @@ sub Fix_Window()
     visible = m.slots.Count()
     if m.index < m.first then m.first = m.index
     if m.index > m.first + visible - 2 then m.first = m.index - visible + 2
-    maxFirst = m.filtered.Count() - visible
+    maxFirst = m.filtered.Count() - visible + 1
     if m.first > maxFirst then m.first = maxFirst
     if m.first < 0 then m.first = 0
 end sub

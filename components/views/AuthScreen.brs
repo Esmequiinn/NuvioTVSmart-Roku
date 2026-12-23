@@ -29,7 +29,7 @@ sub init()
 end sub
 
 sub render()
-    m.global.setField("uiAct", "AuthScreen.render")
+    if m.global.hasField("uiAct") then m.global.setField("uiAct", "AuthScreen.render")
     m.leftTitle.text = L("Iniciar sesión con QR")
     m.leftDesc.text = L("Usa tu teléfono para iniciar sesión con correo y contraseña. En la TV solo se usa el QR para que sea más rápido.")
     m.cardTitle.text = L("Inicio de sesión de cuenta")
@@ -133,7 +133,7 @@ sub onStatus()
 end sub
 
 sub onHint()
-    m.global.setField("uiAct", "AuthScreen.onHint")
+    if m.global.hasField("uiAct") then m.global.setField("uiAct", "AuthScreen.onHint")
     if m.top.mode = "onboarding"
         m.leftHint.text = m.top.hint
     else

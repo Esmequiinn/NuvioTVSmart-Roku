@@ -298,7 +298,11 @@ sub Ex_DoSkip(seg as object)
     if dur > 0 and target > dur - 2 then target = dur - 2
     m.skipBtn.visible = false
     m.skipSeg = invalid
-    m.video.seek = target
+    if m.top.pipe
+        m.top.event = { type: "pipeSeek", position: Int(target) }
+    else
+        m.video.seek = target
+    end if
     m.applied = target
     m.appliedClock.Mark()
 end sub
@@ -1287,11 +1291,13 @@ end sub
 
 sub Ex_OnSecond()
     m.global.setField("uiAct", "PlayerScreen.Ex_OnSecond")
+    pt = CreateObject("roTimespan")
     try
         Ex_OnSecond_Run()
     catch e
         Ex_Crash(e)
     end try
+    Perf_Log("PlayerScreen.Ex_OnSecond", pt)
 end sub
 
 sub Ex_OnSegments()
@@ -1333,6 +1339,7 @@ sub Ex_Crash(e as object)
         end for
     end if
     print "PLAYER ERROR "; text
+    Dbg_Log("crash " + text.Replace(Chr(10), " | "))
     m.top.event = { type: "crash", message: text }
 end sub
 

@@ -826,6 +826,12 @@ sub onExtraSubs()
 end sub
 
 sub applySubtitlePreference()
+    pt = CreateObject("roTimespan")
+    applySubtitlePreference_Run()
+    Perf_Log("PlayerScreen.applySubtitlePreference", pt)
+end sub
+
+sub applySubtitlePreference_Run()
     m.global.setField("uiAct", "PlayerScreen.applySubtitlePreference")
     if m.subsApplied or Bool_Of(m.userSubChosen, false) then return
     info = m.top.info
@@ -935,6 +941,7 @@ sub updateClock()
 end sub
 
 function totalTime() as float
+    if m.top.pipe and m.top.pipeDur > 0 then return m.top.pipeDur
     if m.video.duration > 0 then return m.video.duration
     if m.fallbackDur <> invalid and m.fallbackDur > 0 then return m.fallbackDur
     return 0
@@ -972,7 +979,7 @@ end sub
 
 sub onPosition_Run()
     if m.controls.visible then updateBar()
-    Ex_Tick(m.video.position)
+    Ex_Tick(vPos())
 end sub
 
 sub Seek_Guard(target as integer)
@@ -1011,7 +1018,7 @@ sub onState_Run()
     if state = "playing" or state = "paused" or state = "error" or state = "finished" then hideLoadScreen()
     if state = "playing" and not m.resumeDone
         m.resumeDone = true
-        if m.video.position < m.resumeAt - 8
+        if not m.top.pipe and m.video.position < m.resumeAt - 8
             m.video.seek = m.resumeAt
             m.applied = m.resumeAt
             m.appliedClock.Mark()
@@ -1027,9 +1034,13 @@ sub onState_Run()
         if m.postShown and m.postBox.visible
             m.top.postActive = true
         else
-            m.top.event = { type: "finished", position: Int(m.video.position), duration: Int(m.video.duration) }
+            m.top.event = { type: "finished", position: Int(vPos()), duration: Int(totalTime()) }
         end if
     else if state = "error"
+        detail = ""
+        info = m.video.errorInfo
+        if type(info) = "roAssociativeArray" then detail = Str_Of(info.category) + " " + Str_Of(info.dbgmsg)
+        Dbg_Log("player error " + Str_Any(m.video.errorCode) + " " + Str_Of(m.video.errorMsg) + " " + detail.Trim())
         m.top.event = { type: "error", message: m.video.errorMsg }
     end if
     if m.controls.visible then paintButtons()
@@ -1062,8 +1073,13 @@ function seekStep(direction as integer) as integer
     return stepSize * direction
 end function
 
+function vPos() as float
+    if m.top.pipe then return m.video.position + m.top.pipeBase
+    return m.video.position
+end function
+
 function settledPosition() as float
-    here = m.video.position
+    here = vPos()
     if m.applied >= 0
         if Abs(here - m.applied) < 4 or m.appliedClock.TotalMilliseconds() > 20000
             m.applied = -1
@@ -1089,6 +1105,14 @@ end sub
 
 sub applySeek()
     m.global.setField("uiAct", "PlayerScreen.applySeek")
+    if m.seekTarget >= 0 and m.top.pipe
+        target = m.seekTarget
+        m.applied = target
+        m.appliedClock.Mark()
+        m.seekTarget = -1
+        m.top.event = { type: "pipeSeek", position: Int(target) }
+        return
+    end if
     if m.seekTarget >= 0
         target = m.seekTarget
         m.video.seek = target
@@ -1118,7 +1142,7 @@ sub activate(id as string)
     else if id = "party"
         m.top.event = { type: "party" }
     else if id = "switch"
-        m.top.event = { type: "switch", position: Int(m.video.position) }
+        m.top.event = { type: "switch", position: Int(vPos()) }
     end if
 end sub
 
@@ -1317,9 +1341,13 @@ sub openSubsLang(langKey as string, fallbackFocus = -1 as integer)
         if t.sourceType = "internal"
             tags.Push(L("Integrado"))
         else if t.sourceType = "server"
+            tags.Push(L("Externo"))
             tags.Push(L("Servidor"))
         else if t.sourceType = "stream"
+            tags.Push(L("Externo"))
             tags.Push(L("Fuente"))
+        else
+            tags.Push(L("Externo"))
         end if
         if Bool_Of(t.forced, false) then tags.Push(L("Forzados"))
         if Bool_Of(t.sdh, false) then tags.Push("SDH")
@@ -1347,6 +1375,18 @@ sub openAudio()
     values = []
     focus = 0
     tracks = m.video.availableAudioTracks
+    pipeTracks = m.top.pipeTracks
+    if m.top.pipe and type(pipeTracks) = "roArray" and pipeTracks.Count() > 1
+        number = 0
+        for each t in pipeTracks
+            number = number + 1
+            active = number - 1 = m.top.pipeAudio
+            items.Push({ id: values.Count().ToStr(), label: audioLabel({ Language: Str_Of(t.lang) }, number), checked: active })
+            values.Push("pipe:" + (number - 1).ToStr())
+            if active then focus = items.Count() - 1
+        end for
+        tracks = invalid
+    end if
     if type(tracks) = "roArray"
         number = 0
         for each t in tracks
@@ -1369,16 +1409,7 @@ sub openAudio()
 end sub
 
 sub openScreen()
-    cur = Screen_Mode("player")
-    items = []
-    values = []
-    focus = 0
-    for each md in [{ id: "original", label: L("Original") }, { id: "zoom1", label: L("Zoom ligero") }]
-        if md.id = cur then focus = items.Count()
-        items.Push({ id: values.Count().ToStr(), label: md.label, checked: md.id = cur })
-        values.Push(md.id)
-    end for
-    openPanel("screen", L("Pantalla"), items, values, focus)
+    openPanel("screen", L("Pantalla"), [{ id: "0", label: L("Entendido") }], [""], 0, Screen_Hint(false))
 end sub
 
 sub onSrcPanel()
@@ -1492,18 +1523,16 @@ sub choosePanel(index as integer)
             return
         end if
     else if m.panelKind = "audio"
-        if value = "alt:"
+        if Left(value, 5) = "pipe:"
+            idx = Int(Val(Mid(value, 6)))
+            if idx <> m.top.pipeAudio then m.top.event = { type: "pipeAudio", index: idx, position: Int(settledPosition()) }
+        else if value = "alt:"
             m.top.event = { type: "altAudio", position: Int(settledPosition()) }
         else if value <> ""
             m.userAudio = value
             m.audioFixes = 0
             m.audioApplied = true
             m.video.audioTrack = value
-        end if
-    else if m.panelKind = "screen"
-        if value <> ""
-            Screen_Save("player", value)
-            Screen_Apply(m.video, value, false)
         end if
     else if m.panelKind = "sources"
         if value <> "" and index <> m.top.sourceIndex
@@ -1535,6 +1564,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
         end if
         return true
     end if
+    if key = "options" then return false
     if key = "play"
         togglePlay()
         showControls("buttons")
@@ -1607,11 +1637,13 @@ end sub
 
 sub onState()
     m.global.setField("uiAct", "PlayerScreen.onState")
+    pt = CreateObject("roTimespan")
     try
         onState_Run()
     catch e
         Ex_Crash(e)
     end try
+    Perf_Log("PlayerScreen.onState", pt)
 end sub
 
 sub onPosition()

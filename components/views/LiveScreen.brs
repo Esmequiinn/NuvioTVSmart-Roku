@@ -1437,8 +1437,13 @@ end function
 function onKeyEvent(key as string, press as boolean) as boolean
     m.global.setField("uiAct", "LiveScreen.onKeyEvent")
     if not press then return false
+    if key <> "options" and m.global.passStar then m.global.passStar = false
     if m.zone = "groups" then return Groups_Key(key)
     if m.mode = "watch" then return Watch_Key(key)
+    if key = "options" and m.global.passStar
+        m.global.passStar = false
+        return false
+    end if
     if key = "options"
         if m.loaded then m.top.event = Live_Options()
         return true

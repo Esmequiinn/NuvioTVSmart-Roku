@@ -16,6 +16,11 @@
         <field id="extraSubs" type="array" onChange="onExtraSubs" />
         <field id="altAudio" type="boolean" value="false" />
         <field id="tsSource" type="boolean" value="false" />
+        <field id="pipe" type="boolean" value="false" />
+        <field id="pipeBase" type="float" value="0" />
+        <field id="pipeDur" type="float" value="0" />
+        <field id="pipeTracks" type="array" />
+        <field id="pipeAudio" type="integer" value="0" />
         <field id="segments" type="array" onChange="Ex_OnSegments" />
         <field id="parental" type="array" onChange="Ex_OnParental" />
         <field id="recs" type="array" />

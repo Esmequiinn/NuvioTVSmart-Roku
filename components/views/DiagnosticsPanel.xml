@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component name="DiagnosticsPanel" extends="Group">
+    <interface>
+        <field id="info" type="array" onChange="onInfo" />
+        <field id="closed" type="boolean" alwaysNotify="true" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/Config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/I18n.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Util.brs" />
+    <script type="text/brightscript" uri="pkg:/components/views/DiagnosticsPanel.brs" />
+    <children>
+        <Rectangle width="1920" height="1080" color="0x0C0C0FF7" />
+        <Label id="heading" translation="[80,56]" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
+        <Label id="sub" translation="[80,118]" width="1760" font="font:SmallSystemFont" color="0xA9A9B8FF" />
+        <Poster translation="[80,176]" width="660" height="820" uri="pkg:/images/card.9.png" blendColor="0x1A1A22FF" />
+        <Label id="infoText" translation="[108,200]" width="604" height="772" wrap="true" font="font:SmallestSystemFont" color="0xD6D6E0FF" lineSpacing="6" />
+        <Poster translation="[770,176]" width="1070" height="820" uri="pkg:/images/card.9.png" blendColor="0x1A1A22FF" />
+        <Label id="logTitle" translation="[798,196]" width="700" font="font:SmallBoldSystemFont" color="0xFFFFFFFF" />
+        <Label id="logCount" translation="[1300,200]" width="512" horizAlign="right" font="font:SmallestSystemFont" color="0xA9A9B8FF" />
+        <Group id="lines" translation="[798,250]" />
+        <Label id="empty" translation="[798,260]" width="1014" wrap="true" font="font:SmallSystemFont" color="0xA9A9B8FF" visible="false" />
+        <Label id="help" translation="[80,1012]" width="1760" font="font:SmallestSystemFont" color="0x8A8A99FF" />
+    </children>
+</component>

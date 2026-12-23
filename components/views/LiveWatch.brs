@@ -216,6 +216,9 @@ function Overlay_Key(key as string) as boolean
         Watch_ShowBar()
     else if key = "back"
         Overlay_Hide()
+    else if key = "options" and m.global.passStar
+        m.global.passStar = false
+        return false
     else if key = "options" or key = "play"
         m.top.event = Live_Options()
     end if
@@ -480,6 +483,9 @@ function Watch_Key(key as string) as boolean
     else if key = "replay"
         Watch_Previous()
         return true
+    else if key = "options" and m.global.passStar
+        m.global.passStar = false
+        return false
     else if key = "options" or key = "play"
         m.top.event = Live_Options()
         return true
