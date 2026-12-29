@@ -26,7 +26,7 @@ sub init()
     m.bgNext.opacity = 0.01
     m.bgNext.loadWidth = 1280
     m.bgNext.loadHeight = 720
-    m.bgNext.loadDisplayMode = "scaleToZoom"
+    m.bgNext.loadDisplayMode = "limitSize"
     m.bgNext.observeField("loadStatus", "onBgNext")
     m.bgWant = ""
     m.bgWait = m.top.createChild("Timer")
