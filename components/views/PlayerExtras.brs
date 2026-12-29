@@ -763,7 +763,7 @@ sub Ex_NativeCaptionStyle(style as object)
     if size = invalid then size = "Medium"
     color = colors[Str_Of(style.color)]
     if color = invalid then color = "White"
-    cs = { "Text/Size": size, "Text/Color": color, "Text/Font": "Default" }
+    cs = { "Text/Size": size, "Text/Color": color, "Text/Font": "Sans Serif Proportional" }
     if Str_Of(style.color) = "gray" then cs["Text/Opacity"] = "75%" else cs["Text/Opacity"] = "100%"
     if Str_Of(style.edge) = "none" then cs["Text/Effect"] = "None" else cs["Text/Effect"] = "Drop shadow (right)"
     bg = Str_Of(style.bg)

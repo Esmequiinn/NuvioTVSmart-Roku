@@ -5,7 +5,7 @@
         <field id="streams" type="array" onChange="onStreams" />
         <field id="loading" type="boolean" onChange="updateStatus" />
         <field id="note" type="string" onChange="updateStatus" />
-        <field id="resume" type="string" />
+        <field id="resume" type="string" onChange="buildChips" />
         <field id="fromStart" type="boolean" onChange="buildChips" />
         <field id="accent" type="string" value="0x7C4DFFFF" onChange="paintChips" />
         <field id="event" type="assocarray" alwaysNotify="true" />

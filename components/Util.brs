@@ -771,6 +771,16 @@ function Sub_UrlKey(url as string) as string
     return u
 end function
 
+function Track_DisplayName(raw as string, code as string, label as string) as string
+    name = raw.Trim()
+    if Left(name, 6) = "#uniq:"
+        name = CreateObject("roRegex", "\(\d+\)$", "").Replace(Mid(name, 7), "").Trim()
+    end if
+    if name = "" or LCase(name) = LCase(label) then return ""
+    if Lang_Norm(name) = Lang_Norm(code) then return ""
+    return name
+end function
+
 function Sub_FormatLabel(item as object) as string
     parts = [Lang_Name(Str_Of(item.langKey))]
     prov = Str_Of(item.provider)
@@ -813,7 +823,12 @@ function Sub_NormalizeTrack(raw as object, defaultProvider as string, sourceType
     sdh = Bool_Of(raw.sdh, false) or Bool_Of(raw.hearingImpaired, false) or Bool_Of(raw.IsHearingImpaired, false) or Sub_DetectSdh(hintText)
     fmt = Sub_DetectFormat(Str_Of(raw.format) + Str_Of(raw.SubFormat), url)
     release = title.Trim()
-    if LCase(release) = LCase(langLabel) or LCase(release) = LCase(rawLang) then release = ""
+    if sourceType = "internal"
+        release = Track_DisplayName(title, langKey, langLabel)
+        if Lang_Norm(release) = Lang_Norm(rawLang) then release = ""
+    else if LCase(release) = LCase(langLabel) or LCase(release) = LCase(rawLang)
+        release = ""
+    end if
     if Len(release) > 48 then release = Left(release, 45).Trim() + "..."
     sid = Str_Of(raw.id)
     if sid = "" then sid = sourceType + "|" + prov + "|" + Sub_UrlKey(url)
