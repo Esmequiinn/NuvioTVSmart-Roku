@@ -7,14 +7,20 @@ function Vod_Pointer() as string
 end function
 
 function Vod_Dir() as string
-    return ReadAsciiFile(Vod_Pointer()).Trim()
+    p = Vod_Pointer()
+    fs = St_Fs()
+    if fs <> invalid and not fs.Exists(p) then return ""
+    return ReadAsciiFile(p).Trim()
 end function
 
 function Vod_Info() as dynamic
     if m.vodInfo <> invalid and m.vodInfoPid = Vod_Pid() then return m.vodInfo
     dir = Vod_Dir()
     if dir = "" then return invalid
-    raw = ReadAsciiFile(dir + "groups.json")
+    gpath = dir + "groups.json"
+    fs = St_Fs()
+    if fs <> invalid and not fs.Exists(gpath) then return invalid
+    raw = ReadAsciiFile(gpath)
     if raw = "" then return invalid
     j = ParseJson(raw)
     if type(j) <> "roAssociativeArray" or type(j.groups) <> "roArray" then return invalid
