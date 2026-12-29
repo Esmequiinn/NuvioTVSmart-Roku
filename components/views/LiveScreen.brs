@@ -1280,6 +1280,8 @@ sub onCommand()
         Live_PlayKey(key)
     else if action = "refresh"
         onReload()
+    else if action = "load"
+        if not m.loaded and not Bool_Of(m.loading, false) then Live_Load(false)
     else if action = "screen"
         Screen_Save("live", Str_Of(cmd.mode))
         if m.mode = "watch" then Screen_Apply(m.video, Str_Of(cmd.mode), true)
