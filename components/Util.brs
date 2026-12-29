@@ -917,6 +917,56 @@ function Str_HasForeign(text as string) as boolean
     return false
 end function
 
+function Still_CountdownSec() as integer
+    return 60
+end function
+
+function Still_IsResetKey(key as string) as boolean
+    k = LCase(Str_Of(key).Trim())
+    return k = "left" or k = "right" or k = "up" or k = "down" or k = "ok" or k = "back"
+end function
+
+function Still_NextLeft(left as integer, key as string) as integer
+    if Still_IsResetKey(key) then return Still_CountdownSec()
+    if left < 0 then return 0
+    return left
+end function
+
+function Still_Tick(left as integer) as object
+    if left <= 0 then return { left: 0, timedOut: false }
+    nxt = left - 1
+    return { left: nxt, timedOut: nxt = 0 }
+end function
+
+function Still_ShouldShow(stillWatching as boolean, alreadyOn as boolean) as boolean
+    return stillWatching and not alreadyOn
+end function
+
+function Still_KeyAction(key as string, index as integer, left as integer) as object
+    k = LCase(Str_Of(key).Trim())
+    resets = Still_IsResetKey(k)
+    nextLeft = Still_NextLeft(left, k)
+    nextIndex = index
+    action = "none"
+    reason = ""
+    if k = "left"
+        nextIndex = 0
+        action = "paint"
+    else if k = "right"
+        nextIndex = 1
+        action = "paint"
+    else if k = "up" or k = "down"
+        action = "paint"
+    else if k = "ok"
+        if index = 0 then action = "chooseYes" else action = "chooseNo"
+        reason = "ok"
+    else if k = "back"
+        action = "chooseNo"
+        reason = "back"
+    end if
+    return { left: nextLeft, index: nextIndex, action: action, reason: reason, reset: resets }
+end function
+
 function Str_Glyphs(text as string) as string
     if Str_Plain(text) then return text
     keep = { "8211": true, "8212": true, "8216": true, "8217": true, "8220": true, "8221": true, "8226": true, "8230": true }
