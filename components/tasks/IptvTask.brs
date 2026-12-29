@@ -14,6 +14,7 @@ sub execute()
         if pack = invalid then pack = { ok: Bool_Of(r.ok, false), errors: r.errors, count: 0 }
         pack.errors = r.errors
         count = ToInt(pack.count, 0)
+        if count > 0 then pack.index = Key_Build(Str_Of(pack.keys).Split(Chr(10)))
         m.top.channels = pack
         pack = invalid
         if count > 0 and App_Lite()
