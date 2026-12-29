@@ -1616,15 +1616,20 @@ sub Player_Event()
         Next_Prefetch()
     else if kind = "stillYes"
         m.autoCount = 0
+        if m.player <> invalid and Bool_Of(m.player.stillWatching, false) then m.player.stillWatching = false
         nxt = nextEpisode()
         if nxt <> invalid
+            Dbg_Log("still event yes action=next")
             saveProgress()
             playNext(nxt)
         else
+            Dbg_Log("still event yes action=close")
             closePlayer(true)
         end if
     else if kind = "stillNo"
         m.autoCount = 0
+        if m.player <> invalid and Bool_Of(m.player.stillWatching, false) then m.player.stillWatching = false
+        Dbg_Log("still event no action=close")
         closePlayer(true)
     else if kind = "recPick"
         closePlayer(true)
@@ -1832,14 +1837,19 @@ sub onExtrasResult(event as object)
 end sub
 
 sub Next_Auto()
+    if m.player <> invalid and Bool_Of(m.player.stillWatching, false) then return
     if Bool_Of(m.ctx.cloud, false)
         if Cloud_NextInfo().Count() = 0
             closePlayer(true)
             return
         end if
         m.autoCount = ToInt(m.autoCount, 0) + 1
-        if Bool_Of(St_Pref("stillWatching"), true) and m.autoCount >= ToInt(St_Pref("stillCount"), 3)
-            m.player.stillWatching = true
+        limit = ToInt(St_Pref("stillCount"), 3)
+        if Bool_Of(St_Pref("stillWatching"), true) and m.autoCount >= limit
+            if m.player <> invalid
+                Dbg_Log("still prompt trigger count=" + m.autoCount.ToStr() + " limit=" + limit.ToStr())
+                m.player.stillWatching = true
+            end if
             return
         end if
         Cloud_Next()
@@ -1853,7 +1863,10 @@ sub Next_Auto()
     m.autoCount = ToInt(m.autoCount, 0) + 1
     limit = ToInt(St_Pref("stillCount"), 3)
     if Bool_Of(St_Pref("stillWatching"), true) and m.autoCount >= limit
-        m.player.stillWatching = true
+        if m.player <> invalid
+            Dbg_Log("still prompt trigger count=" + m.autoCount.ToStr() + " limit=" + limit.ToStr())
+            m.player.stillWatching = true
+        end if
         return
     end if
     saveProgress()

@@ -117,6 +117,7 @@ sub Ex_Reset()
     m.syncCapturedMs = 0
     m.subStyleLocal = {}
     m.top.postActive = false
+    if m.top <> invalid and Bool_Of(m.top.stillWatching, false) then m.top.stillWatching = false
     if m.skipBtn <> invalid
         m.skipBtn.visible = false
         m.nextCard.visible = false
@@ -202,8 +203,8 @@ end sub
 
 sub Ex_OnSecond_Run()
     if not m.top.active then return
-    if m.statsBox.visible then Ex_Stats()
-    if m.nextShown and m.nextLeft > 0 and not m.stillOn
+    if m.statsBox <> invalid and m.statsBox.visible then Ex_Stats()
+    if Bool_Of(m.nextShown, false) and ToInt(m.nextLeft, 0) > 0 and not Bool_Of(m.stillOn, false)
         m.nextLeft = m.nextLeft - 1
         Ex_PaintNext()
         if m.nextLeft = 0
@@ -211,12 +212,13 @@ sub Ex_OnSecond_Run()
             m.top.event = { type: "nextAuto" }
         end if
     end if
-    if m.stillOn and m.stillLeft > 0
-        m.stillLeft = m.stillLeft - 1
+    if Bool_Of(m.stillOn, false) and ToInt(m.stillLeft, 0) > 0
+        tick = Still_Tick(m.stillLeft)
+        m.stillLeft = tick.left
         Ex_PaintStill()
-        if m.stillLeft = 0 then Ex_StillChoose(false)
+        if tick.timedOut then Ex_StillChoose(false, "timeout")
     end if
-    if m.skipBtn.visible and m.skipShownAt <> invalid and not m.controls.visible
+    if m.skipBtn <> invalid and m.skipBtn.visible and m.skipShownAt <> invalid and m.controls <> invalid and not m.controls.visible
         if m.skipShownAt.TotalSeconds() >= 10 then m.skipBtn.visible = false
     end if
 end sub
@@ -626,7 +628,7 @@ sub Ex_OnControls(visible as boolean)
 end sub
 
 sub Ex_OnStill_Run()
-    if not m.top.stillWatching then return
+    if not Still_ShouldShow(Bool_Of(m.top.stillWatching, false), Bool_Of(m.stillOn, false)) then return
     Ex_SubSyncClose()
     Ex_SetSubPreview(false)
     if m.panel <> invalid and m.panel.visible
@@ -634,10 +636,12 @@ sub Ex_OnStill_Run()
         m.panel.setFocus(false)
         if m.top.active then m.top.setFocus(true)
     end if
+    if m.epPanel <> invalid and m.epPanel.visible then m.epPanel.visible = false
+    if m.pauseTimer <> invalid then m.pauseTimer.control = "stop"
     info = m.top.info
     m.stillOn = true
     m.stillIndex = 0
-    m.stillLeft = 30
+    m.stillLeft = Still_CountdownSec()
     Ex_HideNext()
     m.skipBtn.visible = false
     m.controls.visible = false
@@ -678,6 +682,7 @@ sub Ex_OnStill_Run()
     end for
     m.stillBox.visible = true
     Ex_PaintStill()
+    Dbg_Log("still prompt shown leftMs=" + (m.stillLeft * 1000).ToStr())
 end sub
 
 sub Ex_OnStillLogo()
@@ -689,37 +694,49 @@ sub Ex_OnStillLogo()
 end sub
 
 sub Ex_PaintStill()
-    for i = 0 to m.stillDefs.Count() - 1
-        d = m.stillDefs[i]
-        if i = m.stillIndex
-            Ex_PillSet(d.bg, d.bg.w, "0xFFFFFFFF")
-            d.text.color = "0x0C0C0FFF"
-        else
-            Ex_PillSet(d.bg, d.bg.w, "0xFFFFFF2E")
-            d.text.color = "0xFFFFFFFF"
-        end if
-    end for
-    m.stillCount.text = L("Se detendrá en ") + m.stillLeft.ToStr() + " s"
+    if type(m.stillDefs) = "roArray"
+        for i = 0 to m.stillDefs.Count() - 1
+            d = m.stillDefs[i]
+            if i = m.stillIndex
+                Ex_PillSet(d.bg, d.bg.w, "0xFFFFFFFF")
+                d.text.color = "0x0C0C0FFF"
+            else
+                Ex_PillSet(d.bg, d.bg.w, "0xFFFFFF2E")
+                d.text.color = "0xFFFFFFFF"
+            end if
+        end for
+    end if
+    if m.stillCount <> invalid then m.stillCount.text = L("Se detendrá en ") + m.stillLeft.ToStr() + " s"
 end sub
 
 function Ex_StillKey(key as string) as boolean
-    if key = "left"
-        m.stillIndex = 0
+    if not Bool_Of(m.stillOn, false) then return false
+    res = Still_KeyAction(key, ToInt(m.stillIndex, 0), ToInt(m.stillLeft, 0))
+    m.stillLeft = res.left
+    m.stillIndex = res.index
+    if res.action = "paint"
         Ex_PaintStill()
-    else if key = "right"
-        m.stillIndex = 1
-        Ex_PaintStill()
-    else if key = "OK"
-        Ex_StillChoose(m.stillIndex = 0)
-    else if key = "back"
-        Ex_StillChoose(false)
+    else if res.action = "chooseYes"
+        Ex_StillChoose(true, res.reason)
+    else if res.action = "chooseNo"
+        Ex_StillChoose(false, res.reason)
     end if
     return true
 end function
 
-sub Ex_StillChoose(yes as boolean)
+sub Ex_StillChoose(yes as boolean, reason = "key" as string)
+    if not Bool_Of(m.stillOn, false) then return
     m.stillOn = false
-    m.stillBox.visible = false
+    m.stillLeft = 0
+    if m.stillBox <> invalid then m.stillBox.visible = false
+    if m.top <> invalid and Bool_Of(m.top.stillWatching, false) then m.top.stillWatching = false
+    if reason = "timeout"
+        Dbg_Log("still timeout")
+    else if yes
+        Dbg_Log("still choice yes")
+    else
+        Dbg_Log("still choice no reason=" + Str_Of(reason))
+    end if
     if yes then m.top.event = { type: "stillYes" } else m.top.event = { type: "stillNo" }
 end sub
 
