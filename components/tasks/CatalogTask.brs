@@ -289,6 +289,8 @@ end function
 
 function Home_ReadCache(addons as object) as dynamic
     if addons.Count() = 0 then return invalid
+    fs = St_Fs()
+    if fs <> invalid and not fs.Exists(m.cachePath) then return invalid
     text = ReadAsciiFile(m.cachePath)
     if text = "" then return invalid
     cache = ParseJson(text)
