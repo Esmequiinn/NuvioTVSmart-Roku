@@ -48,9 +48,11 @@ sub serve()
                         n = client.sock.Receive(chunk, 0, 8192)
                         if n > 0
                             if not client.answered
-                                for i = 0 to n - 1
-                                    client.data.Push(chunk[i])
-                                end for
+                                if n >= chunk.Count()
+                                    client.data.Append(chunk)
+                                else
+                                    client.data.Append(chunk.Slice(0, n))
+                                end if
                                 req = Srv_Parse(client.data.ToAsciiString())
                                 if req <> invalid
                                     Srv_SafeRoute(client.sock, req)
