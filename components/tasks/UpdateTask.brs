@@ -14,38 +14,11 @@ function Upd_Check() as object
     res = Upd_Get("https://api.github.com/repos/" + Upd_Repo() + "/releases?per_page=10")
     if res.code <> 200 then return {}
     list = ParseJson(res.body)
-    if type(list) <> "roArray" then return {}
-    best = invalid
-    bestParts = invalid
-    for each rel in list
-        if type(rel) = "roAssociativeArray" and not Bool_Of(rel.draft, false)
-            parts = Upd_Parts(Str_Of(rel.tag_name))
-            if parts.Count() = 0 then parts = Upd_Parts(Str_Of(rel.name))
-            if parts.Count() > 0 and (best = invalid or Upd_Newer(parts, bestParts))
-                best = rel
-                bestParts = parts
-            end if
-        end if
-    end for
-    local = Upd_Parts(CreateObject("roAppInfo").GetVersion())
-    if m.top.store
-        best = invalid
-        for each rel in list
-            if best = invalid and type(rel) = "roAssociativeArray" and not Bool_Of(rel.draft, false)
-                parts = Upd_Parts(Str_Of(rel.tag_name))
-                if parts.Count() = 0 then parts = Upd_Parts(Str_Of(rel.name))
-                if parts.Count() > 0 and not Upd_Newer(parts, local) and not Upd_Newer(local, parts)
-                    best = rel
-                    bestParts = parts
-                end if
-            end if
-        end for
-    end if
-    if best = invalid then return {}
-    if not m.top.store and not Upd_Newer(bestParts, local) then return {}
-    tag = Str_Of(best.tag_name)
-    if not m.top.store and tag <> "" and tag = m.top.seen then return {}
-    version = Upd_Join(bestParts)
+    picked = Upd_PickRelease(list, CreateObject("roAppInfo").GetVersion(), Str_Of(m.top.seen), Bool_Of(m.top.store, false))
+    if picked = invalid then return {}
+    best = picked.rel
+    tag = picked.tag
+    version = picked.version
     lang = m.top.lang
     notes = ""
     if lang = "es"
@@ -60,6 +33,59 @@ function Upd_Check() as object
     end if
     if m.top.store then return { tag: tag, version: version, notes: Str_Glyphs(notes), url: "", whatsNew: true }
     return { tag: tag, version: version, notes: Str_Glyphs(notes), url: Str_Of(best.html_url) }
+end function
+
+function Upd_PickRelease(list as dynamic, localVer as string, seenTag as string, storeMode as boolean) as dynamic
+    if type(list) <> "roArray" then return invalid
+    local = Upd_SemverParts(localVer)
+    if local.Count() = 0 then local = Upd_Parts(localVer)
+    if local.Count() = 0 then return invalid
+    best = invalid
+    bestParts = invalid
+    for each rel in list
+        if type(rel) = "roAssociativeArray" and not Bool_Of(rel.draft, false)
+            parts = Upd_ReleaseParts(rel)
+            if parts.Count() > 0
+                if storeMode
+                    if best = invalid and not Upd_Newer(parts, local) and not Upd_Newer(local, parts)
+                        best = rel
+                        bestParts = parts
+                    end if
+                else if best = invalid or Upd_Newer(parts, bestParts)
+                    best = rel
+                    bestParts = parts
+                end if
+            end if
+        end if
+    end for
+    if best = invalid then return invalid
+    if not storeMode and not Upd_Newer(bestParts, local) then return invalid
+    tag = Str_Of(best.tag_name)
+    if not storeMode and tag <> "" and tag = seenTag then return invalid
+    return { rel: best, parts: bestParts, tag: tag, version: Upd_Join(bestParts) }
+end function
+
+function Upd_SemverParts(text as string) as object
+    if text = "" then return []
+    if m.updRe = invalid then m.updRe = CreateObject("roRegex", "([0-9]+\.[0-9]+(?:\.[0-9]+)*)", "")
+    if m.updRe = invalid then return Upd_Parts(text)
+    found = m.updRe.Match(text)
+    if found.Count() < 2 then return []
+    return Upd_Parts(found[1])
+end function
+
+function Upd_ReleaseParts(rel as dynamic) as object
+    if type(rel) <> "roAssociativeArray" then return []
+    name = Str_Of(rel.name)
+    tag = Str_Of(rel.tag_name)
+    ' Prefer the explicit semver in rel.name (e.g. "0.2.2") over prefixed/typo tags such as "roku-v2.2.2".
+    parts = Upd_SemverParts(name)
+    if parts.Count() >= 2 then return parts
+    parts = Upd_SemverParts(tag)
+    if parts.Count() >= 2 then return parts
+    parts = Upd_Parts(name)
+    if parts.Count() > 0 then return parts
+    return Upd_Parts(tag)
 end function
 
 function Upd_Get(url as string) as object
