@@ -195,10 +195,11 @@ sub render()
     m.rating.visible = rating <> ""
     if rating <> ""
         m.metaRow.itemSpacings = [14]
-        m.imdb.width = 84
+        if m.imdb.getParent() = invalid then m.metaRow.insertChild(m.imdb, 0)
     else
+        ' Roku keeps room for a hidden logo, whatever its width.
         m.metaRow.itemSpacings = [0]
-        m.imdb.width = 0
+        m.metaRow.removeChild(m.imdb)
     end if
     m.rating.text = rating
     m.metaLine.text = textOf(d.metaLine)
