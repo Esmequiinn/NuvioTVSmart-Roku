@@ -917,6 +917,28 @@ function Str_HasForeign(text as string) as boolean
     return false
 end function
 
+' The Roku's font has no Vietnamese letters: the closest one it does have, or "".
+function Str_Vietnamese(cp as integer) as string
+    if cp >= 7840 and cp <= 7929 then return Mid("AaAaÂâÂâÂâÂâÂâĂăĂăĂăĂăĂăEeEeEeÊêÊêÊêÊêÊêIiIiOoOoÔôÔôÔôÔôÔôÓóÒòOoÕõOoUuUuÚúÙùUuŨũUuYyYyYyYy", cp - 7839, 1)
+    if cp = 416 then return "O"
+    if cp = 417 then return "o"
+    if cp = 431 then return "U"
+    if cp = 432 then return "u"
+    return ""
+end function
+
+' Small capitals and raised letters, which some source lists use, as plain letters.
+' The Roku font has none of them and shows a box.
+function Str_SmallCap(cp as integer) as string
+    if cp = 185 then return "1"
+    if cp = 178 or cp = 179 then return (cp - 176).ToStr()
+    if cp < 592 or (cp > 767 and cp < 7424) or (cp > 7615 and cp < 8304) or (cp > 8348 and cp < 11388) then return ""
+    if m.strCaps = invalid then m.strCaps = { "8315": "-", "8331": "-", "601": "e", "610": "G", "618": "I", "628": "N", "640": "R", "655": "Y", "665": "B", "668": "H", "671": "L", "688": "h", "690": "j", "691": "r", "695": "w", "696": "y", "737": "l", "738": "s", "739": "x", "7424": "A", "7428": "C", "7429": "D", "7431": "E", "7434": "J", "7435": "K", "7437": "M", "7439": "O", "7448": "P", "7451": "T", "7452": "U", "7456": "V", "7457": "W", "7458": "Z", "7468": "A", "7470": "B", "7472": "D", "7473": "E", "7475": "G", "7476": "H", "7477": "I", "7478": "J", "7479": "K", "7480": "L", "7481": "M", "7482": "N", "7484": "O", "7486": "P", "7487": "R", "7488": "T", "7489": "U", "7490": "W", "7491": "a", "7495": "b", "7496": "d", "7497": "e", "7501": "g", "7503": "k", "7504": "m", "7506": "o", "7510": "p", "7511": "t", "7512": "u", "7515": "v", "7522": "i", "7523": "r", "7524": "u", "7525": "v", "7580": "c", "7584": "f", "7611": "z", "8304": "0", "8305": "i", "8308": "4", "8309": "5", "8310": "6", "8311": "7", "8312": "8", "8313": "9", "8314": "+", "8316": "=", "8317": "(", "8318": ")", "8319": "n", "8320": "0", "8321": "1", "8322": "2", "8323": "3", "8324": "4", "8325": "5", "8326": "6", "8327": "7", "8328": "8", "8329": "9", "8330": "+", "8332": "=", "8333": "(", "8334": ")", "8336": "a", "8337": "e", "8338": "o", "8339": "x", "8341": "h", "8342": "k", "8343": "l", "8344": "m", "8345": "n", "8346": "p", "8347": "s", "8348": "t", "11388": "j", "11389": "V", "42800": "F", "42801": "S" }
+    v = m.strCaps[cp.ToStr()]
+    if v = invalid then return ""
+    return v
+end function
+
 function Str_Glyphs(text as string) as string
     if Str_Plain(text) then return text
     keep = { "8211": true, "8212": true, "8216": true, "8217": true, "8220": true, "8221": true, "8226": true, "8230": true }
@@ -952,7 +974,12 @@ function Str_Glyphs(text as string) as string
             end if
         else
             if flag <> "" then flag = ""
-            if (cp >= 8192 and not keep.DoesExist(cp.ToStr())) or Str_IsForeign(cp)
+            simple = Str_Vietnamese(cp)
+            if simple = "" then simple = Str_SmallCap(cp)
+            if simple <> ""
+                dirty = true
+                out = out + simple
+            else if (cp >= 8192 and not keep.DoesExist(cp.ToStr())) or (cp >= 592 and cp <= 767) or Str_IsForeign(cp)
                 dirty = true
             else
                 out = out + Chr(cp)
