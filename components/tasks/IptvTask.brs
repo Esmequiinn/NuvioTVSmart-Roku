@@ -15,6 +15,8 @@ sub execute()
         pack.errors = r.errors
         count = ToInt(pack.count, 0)
         m.top.channels = pack
+        rows = { text: Str_Of(pack.rows) }
+        r.Delete("pack")
         pack = invalid
         if count > 0 and App_Lite()
             Dbg_Log("iptv sent " + count.ToStr() + Dbg_Mem())
@@ -38,10 +40,11 @@ sub execute()
             if App_Lite() then Iptv_EpgDrop()
             m.top.result = { mode: "epg", ok: true, count: 0, none: true }
         else
-            res = Iptv_Epg(force or Bool_Of(p.forceEpg, false), epgs, wanted)
+            res = Iptv_Epg(force or Bool_Of(p.forceEpg, false), epgs, wanted, rows)
             res.mode = "epg"
             m.top.result = res
         end if
+        rows = invalid
         wanted = invalid
         r = invalid
         if Vod_Building() and not Iptv_Stale()
