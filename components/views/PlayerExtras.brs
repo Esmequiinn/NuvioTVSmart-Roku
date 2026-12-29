@@ -108,6 +108,12 @@ sub Ex_Reset()
     m.subUrl = ""
     m.subTask = invalid
     m.subDelayMs = 0
+    m.subDelayKey = ""
+    m.subLoadStarted = invalid
+    m.subPendingSource = ""
+    m.nativeTrack = ""
+    m.captionApplied = false
+    if m.video <> invalid then m.video.notificationInterval = 0.25
     m.subDirty = true
     m.subPreviewText = ""
     m.subPreviewOn = false
@@ -139,6 +145,7 @@ end function
 sub Ex_OnInfo()
     Ex_Reset()
     m.subDelayMs = ToInt(Ex_Info("subDelayMs", 0), 0)
+    m.subDelayKey = Str_Of(Ex_Info("subDelayKey", ""))
     rawStyle = Ex_Info("subStyle", {})
     localStyle = {}
     if type(rawStyle) = "roAssociativeArray"
@@ -809,6 +816,37 @@ sub Ex_SetSubPreview(on as boolean)
     if Bool_Of(m.started, false) and m.video <> invalid then Ex_Subs(settledPosition())
 end sub
 
+function Ex_DelayForTrack(delayMs as integer, currentKey as string, newKey as string) as integer
+    if newKey = "" then return delayMs
+    if currentKey <> "" and currentKey <> newKey then return 0
+    return delayMs
+end function
+
+sub Ex_SubFineTick(on as boolean)
+    if m.video = invalid then return
+    if on then
+        m.video.notificationInterval = 0.1
+    else
+        m.video.notificationInterval = 0.25
+    end if
+end sub
+
+function Ex_SubSource(url as string) as string
+    key = Sub_UrlKey(url)
+    extra = m.top.extraSubs
+    if type(extra) = "roArray"
+        for each entry in extra
+            if type(entry) = "roAssociativeArray" and Sub_UrlKey(Str_Of(entry.url)) = key
+                st = Str_Of(entry.sourceType)
+                if st = "internal" then return "embedded"
+                if st = "server" or st = "stream" then return "servidor"
+                return "addon"
+            end if
+        end for
+    end if
+    return "addon"
+end function
+
 function Ex_FormatDelay(delayMs as integer, short = false as boolean) as string
     if delayMs = 0
         if short then return "0.0 s"
@@ -839,11 +877,19 @@ sub Ex_SetSubDelay(delayMs as integer, persist = true as boolean)
     clamped = delayMs
     if clamped > 180000 then clamped = 180000
     if clamped < -180000 then clamped = -180000
+    old = ToInt(m.subDelayMs, 0)
     m.subDelayMs = clamped
     m.subDirty = true
+    subKey = Str_Of(m.subDelayKey)
+    active = Ex_SubActive()
+    if active <> ""
+        subKey = Sub_UrlKey(active)
+        m.subDelayKey = subKey
+    end if
+    Dbg_Log("sub delay ms=" + clamped.ToStr() + " prev=" + old.ToStr())
     if Bool_Of(m.started, false) and m.video <> invalid then Ex_Subs(settledPosition())
     if persist
-        m.top.event = { type: "subDelay", videoId: Str_Of(Ex_Info("videoId", "")), delayMs: clamped }
+        m.top.event = { type: "subDelay", videoId: Str_Of(Ex_Info("videoId", "")), delayMs: clamped, subKey: subKey }
     end if
     if Bool_Of(m.subBarOn, false) then Ex_SubSyncPaint()
 end sub
@@ -906,13 +952,13 @@ sub Ex_SubSyncOpen()
             { id: "+100", label: "+0.1 s" }
             { id: "+500", label: "+0.5 s" }
             { id: "sync", label: L("Sincronizar línea") }
-            { id: "reset", label: L("Restablecer") }
+            { id: "reset", label: L("Restablecer") + " (0.0 s)" }
             { id: "close", label: L("Cerrar") }
         ]
         if m.subSyncIdx < 0 or m.subSyncIdx >= defs.Count() then m.subSyncIdx = 2
     else
         if m.video <> invalid and m.video.globalCaptionMode = "On"
-            m.subSyncNote.text = L("Solo disponible para subtítulos externos (SRT/VTT) en Roku.")
+            m.subSyncNote.text = L("Integrado") + "  ·  " + L("Solo disponible para subtítulos externos (SRT/VTT) en Roku.")
         else
             m.subSyncNote.text = L("Carga un subtítulo externo (SRT/VTT) primero.")
         end if
@@ -1057,17 +1103,37 @@ sub Ex_SubSelect(track as string)
     if track = ""
         Ex_SubOff()
         Ex_CaptionMode("Off")
+        Dbg_Log("sub select source=off")
         return
     end if
     if Ex_UseCustom(track)
         Ex_CaptionMode("Off")
         m.nativeTrack = ""
         if m.subUrl = track and (m.cues.Count() > 0 or m.subTask <> invalid) then return
+        m.subPendingSource = Ex_SubSource(track)
         m.subUrl = track
         m.cues = []
         m.cueIndex = 0
+        key = Sub_UrlKey(track)
+        curKey = Str_Of(m.subDelayKey)
+        oldDelay = ToInt(m.subDelayMs, 0)
+        newDelay = Ex_DelayForTrack(oldDelay, curKey, key)
+        if curKey <> key
+            m.subDelayKey = key
+            m.subDelayMs = newDelay
+            if newDelay <> oldDelay or oldDelay <> 0
+                m.top.event = { type: "subDelay", videoId: Str_Of(Ex_Info("videoId", "")), delayMs: newDelay, subKey: key }
+                Dbg_Log("sub delay reset key-change ms=" + newDelay.ToStr())
+            end if
+        end if
         m.subDirty = true
         m.subLayer.visible = false
+        Ex_SubFineTick(true)
+        startedTxt = "no"
+        if Bool_Of(m.started, false) then startedTxt = "si"
+        posMs = Int(settledPosition() * 1000.0)
+        Dbg_Log("sub select source=" + m.subPendingSource + " started=" + startedTxt + " posMs=" + posMs.ToStr() + " delayMs=" + ToInt(m.subDelayMs, 0).ToStr())
+        m.subLoadStarted = CreateObject("roTimespan")
         task = CreateObject("roSGNode", "PlayerDataTask")
         task.mode = "subs"
         task.params = { url: track }
@@ -1081,6 +1147,9 @@ sub Ex_SubSelect(track as string)
     m.video.subtitleTrack = track
     m.nativeTrack = track
     Ex_NativeCaptionApply()
+    startedTxt = "no"
+    if Bool_Of(m.started, false) then startedTxt = "si"
+    Dbg_Log("sub select source=embedded started=" + startedTxt + " posMs=" + Int(settledPosition() * 1000.0).ToStr() + " sync=no")
 end sub
 
 sub Ex_CaptionMode(mode as string)
@@ -1105,6 +1174,7 @@ sub Ex_SubOff()
     m.cues = []
     m.subTask = invalid
     m.subDirty = true
+    Ex_SubFineTick(false)
     if m.subLayer <> invalid then m.subLayer.visible = false
 end sub
 
@@ -1113,6 +1183,9 @@ sub Ex_OnSubsLoaded(event as object)
     task = event.getRoSGNode()
     if m.subTask = invalid or not task.isSameNode(m.subTask) then return
     m.subTask = invalid
+    loadMs = -1
+    if m.subLoadStarted <> invalid then loadMs = Int(m.subLoadStarted.TotalMilliseconds())
+    m.subLoadStarted = invalid
     r = task.result
     cues = invalid
     errMsg = ""
@@ -1120,14 +1193,21 @@ sub Ex_OnSubsLoaded(event as object)
         cues = r.cues
         errMsg = Str_Of(r.error)
     end if
+    startedTxt = "no"
+    if Bool_Of(m.started, false) then startedTxt = "si"
+    posMs = Int(settledPosition() * 1000.0)
     if type(cues) <> "roArray" or cues.Count() = 0
         url = m.subUrl
         m.subUrl = ""
+        Ex_SubFineTick(false)
         if errMsg = "invalid_subtitle"
             m.subLayer.visible = false
+            Dbg_Log("sub load fail source=" + Str_Of(m.subPendingSource) + " error=invalid_subtitle ms=" + loadMs.ToStr() + " started=" + startedTxt + " posMs=" + posMs.ToStr())
             m.top.event = { type: "subError", message: L("El archivo de subtítulos no es válido o no está disponible.") }
             return
         end if
+        Dbg_Log("sub load fail source=" + Str_Of(m.subPendingSource) + " fallback=embedded ms=" + loadMs.ToStr() + " started=" + startedTxt + " posMs=" + posMs.ToStr())
+        m.nativeTrack = url
         m.video.subtitleTrack = url
         Ex_CaptionMode("On")
         Ex_NativeCaptionApply()
@@ -1136,6 +1216,7 @@ sub Ex_OnSubsLoaded(event as object)
     m.cues = cues
     m.cueIndex = 0
     m.subDirty = true
+    Dbg_Log("sub loaded source=" + Str_Of(m.subPendingSource) + " cues=" + cues.Count().ToStr() + " ms=" + loadMs.ToStr() + " started=" + startedTxt + " posMs=" + posMs.ToStr() + " delayMs=" + ToInt(m.subDelayMs, 0).ToStr())
     Ex_Subs(settledPosition())
 end sub
 
@@ -1166,6 +1247,7 @@ end function
 
 function Ex_CalcSyncDelay(capturedMs as integer, cueStartSec as float) as integer
     cueStartMs = Int(cueStartSec * 1000.0 + 0.5)
+    ' 300 ms = latencia media entre escuchar la linea y pulsar OK en el control Roku.
     delayMs = capturedMs - cueStartMs - 300
     if delayMs > 180000 then delayMs = 180000
     if delayMs < -180000 then delayMs = -180000

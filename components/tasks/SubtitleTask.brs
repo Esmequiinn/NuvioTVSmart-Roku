@@ -3,6 +3,7 @@ sub init()
 end sub
 
 sub execute()
+    t0 = CreateObject("roTimespan")
     kind = m.top.kind
     ids = m.top.videoIds
     if type(ids) <> "roArray" then ids = []
@@ -63,7 +64,6 @@ sub execute()
     end for
     note = "no"
     if extra <> "" then note = "si"
-    Dbg_Log("subs " + kind + " datos del archivo=" + note + " " + report.Join(", "))
     origLang = Str_Of(m.top.originalLang)
     pref1 = Lang_Resolve(Str_Of(St_Pref("subLang")), origLang)
     pref2 = Lang_Resolve(Str_Of(St_Pref("subLang2")), origLang)
@@ -134,4 +134,5 @@ sub execute()
         if out.Count() >= 160 then exit for
     end for
     m.top.subs = out
+    Dbg_Log("subs " + kind + " datos del archivo=" + note + " " + report.Join(", ") + " total=" + out.Count().ToStr() + " ms=" + Int(t0.TotalMilliseconds()).ToStr())
 end sub

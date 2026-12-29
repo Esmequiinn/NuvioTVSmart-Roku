@@ -851,11 +851,31 @@ sub onSubsLoaded(event as object)
     end if
     if m.subtitleTask = invalid or not task.isSameNode(m.subtitleTask) then return
     m.subtitleTask = invalid
+    late = "no"
+    if m.player.visible and Bool_Of(m.ctx.subsWaited, false) then late = "si"
+    count = 0
+    subsNow = task.subs
+    if type(subsNow) = "roArray" then count = subsNow.Count()
+    extraFlag = "no"
+    if better then extraFlag = "si"
+    Dbg_Log("subs list " + Str_Of(m.ctx.kind) + " extra=" + extraFlag + " count=" + count.ToStr() + " late=" + late)
     if Bool_Of(m.ctx.waitingSubs, false)
         m.ctx.waitingSubs = false
         m.ctx.subsWaited = true
         m.subsWait.control = "stop"
         if m.player.visible then launchAttempt()
+    end if
+end sub
+
+sub StopSubtitleTask()
+    if m.subtitleTask <> invalid
+        try
+            m.subtitleTask.unobserveField("subs")
+        catch e
+            print "SUBS TASK OBS ERROR "; e.message
+        end try
+        m.subtitleTask.control = "STOP"
+        m.subtitleTask = invalid
     end if
 end sub
 
@@ -1231,6 +1251,8 @@ sub Subs_ForStream(s as object)
     if extra = "" or extra = Str_Of(m.ctx.subsExtra) or type(m.ctx.subsIds) <> "roArray" then return
     m.ctx.subsExtra = extra
     m.ctx.subsBetter = false
+    StopSubtitleTask()
+    Dbg_Log("subs reload extra=si host=" + Stream_Host(Str_Of(s.url)))
     task = CreateObject("roSGNode", "SubtitleTask")
     task.manifests = m.manifests
     task.kind = m.ctx.kind
@@ -1282,6 +1304,7 @@ sub showPlayer(index as integer)
         videoId: Str_Of(m.ctx.videoId)
         uiLang: Lang_UiCode()
         subDelayMs: St_SubDelay(Str_Of(m.ctx.videoId))
+        subDelayKey: St_SubDelayKey(Str_Of(m.ctx.videoId))
         pauseOverlay: Bool_Of(St_Pref("pauseOverlay"), true)
         clock: Bool_Of(St_Pref("clock"), true)
         resumeAt: ToInt(m.ctx.startAt, 0)
@@ -1663,7 +1686,7 @@ sub Player_Event()
     else if kind = "subDelay"
         vid = Str_Of(ev.videoId)
         if vid = "" and m.ctx <> invalid then vid = Str_Of(m.ctx.videoId)
-        St_SaveSubDelay(vid, ToInt(ev.delayMs, 0))
+        St_SaveSubDelay(vid, ToInt(ev.delayMs, 0), Str_Of(ev.subKey))
     else if kind = "subStyle"
         allowed = { subSize: true, subColor: true, subBg: true, subBold: true, subEdge: true, subOffset: true }
         prefKey = Str_Of(ev.key)

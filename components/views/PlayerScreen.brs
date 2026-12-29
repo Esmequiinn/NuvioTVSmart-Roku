@@ -192,6 +192,7 @@ sub onInfo()
     if m.panel <> invalid then m.panel.visible = false
     Ex_SubSyncClose()
     Ex_SetSubPreview(false)
+    m.captionApplied = false
     Ex_OnInfo()
 end sub
 
@@ -1500,7 +1501,9 @@ sub choosePanel(index as integer)
         if Left(value, 4) = "cue:"
             cueIdx = ToInt(Mid(value, 5), -1)
             if cueIdx >= 0 and cueIdx < m.cues.Count()
+                cueStartMs = Int(m.cues[cueIdx].s * 1000.0 + 0.5)
                 newDelay = Ex_CalcSyncDelay(ToInt(m.syncCapturedMs, 0), m.cues[cueIdx].s)
+                Dbg_Log("sub sync line capturedMs=" + ToInt(m.syncCapturedMs, 0).ToStr() + " cueStartMs=" + cueStartMs.ToStr() + " delayMs=" + newDelay.ToStr())
                 Ex_SetSubDelay(newDelay, true)
                 m.panel.visible = false
                 m.panel.setFocus(false)
