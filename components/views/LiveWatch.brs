@@ -106,8 +106,8 @@ sub Overlay_Show()
 end sub
 
 function Watch_PlayingPos() as integer
-    if m.playingKey <> "" and m.keyIndex <> invalid and m.keyIndex.DoesExist(m.playingKey)
-        idx = m.keyIndex[m.playingKey]
+    if m.playingKey <> "" and Key_Has(m.playingKey)
+        idx = Key_At(m.playingKey)
         for i = 0 to m.view.Count() - 1
             if m.view[i] = idx then return i
         end for
@@ -262,8 +262,8 @@ sub Watch_Leave()
     m.video.width = 498
     m.video.height = 280
     if not Bool_Of(m.prefs.preview, true) then Live_StopVideo()
-    if m.playingKey <> "" and m.keyIndex <> invalid and m.keyIndex.DoesExist(m.playingKey)
-        idx = m.keyIndex[m.playingKey]
+    if m.playingKey <> "" and Key_Has(m.playingKey)
+        idx = Key_At(m.playingKey)
         for i = 0 to m.view.Count() - 1
             if m.view[i] = idx then m.sel = i
         end for
@@ -356,7 +356,7 @@ sub Watch_Paint()
     now = Live_Now()
     m.barLogo.uri = Str_Of(c.l)
     num = ""
-    if m.keyIndex <> invalid and m.keyIndex.DoesExist(c.k) then num = (m.keyIndex[c.k] + 1).ToStr()
+    if Key_Has(c.k) then num = (Key_At(c.k) + 1).ToStr()
     line = num + "   " + Live_Name(c)
     alts = Live_Alts(c)
     if alts.Count() > 1
@@ -501,11 +501,11 @@ function Watch_Key(key as string) as boolean
 end function
 
 sub Watch_Previous()
-    if m.prevKey = "" or m.keyIndex = invalid or not m.keyIndex.DoesExist(m.prevKey)
+    if m.prevKey = "" or not Key_Has(m.prevKey)
         Watch_ShowBar()
         return
     end if
-    target = m.keyIndex[m.prevKey]
+    target = Key_At(m.prevKey)
     vp = -1
     for i = 0 to m.view.Count() - 1
         if m.view[i] = target then vp = i

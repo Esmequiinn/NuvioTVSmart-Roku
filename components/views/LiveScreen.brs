@@ -440,12 +440,7 @@ sub Live_Unpack(r as dynamic)
     m.allGroups = Str_Of(r.groups).Split(Chr(10))
     if type(r.order) = "roArray" then m.gOrder = r.order
     if type(r.counts) = "roAssociativeArray" then m.gCounts = r.counts
-    keys = m.allKeys
-    ki = {}
-    for i = 0 to keys.Count() - 1
-        ki[keys[i]] = i
-    end for
-    m.keyIndex = ki
+    m.keyIndex = r.index
 end sub
 
 sub Live_ClearAll()
@@ -457,7 +452,7 @@ sub Live_ClearAll()
     m.gIndex = invalid
     m.recCache = {}
     m.recCount = 0
-    m.keyIndex = {}
+    m.keyIndex = []
 end sub
 
 function Live_Rec(i as dynamic) as dynamic
@@ -532,8 +527,8 @@ sub Live_AskGuide()
             end if
         end if
     end for
-    if m.mode = "watch" and m.playingKey <> "" and m.keyIndex <> invalid and m.keyIndex.DoesExist(m.playingKey)
-        e = Live_Eid(Live_Rec(m.keyIndex[m.playingKey]))
+    if m.mode = "watch" and m.playingKey <> "" and Key_Has(m.playingKey)
+        e = Live_Eid(Live_Rec(Key_At(m.playingKey)))
         if not m.guideAsked.DoesExist(e) and now - ToInt(m.guideMiss[e], 0) > 45
             m.guideAsked[e] = true
             ids.Push(e)
@@ -1094,8 +1089,8 @@ sub Live_StopVideo()
 end sub
 
 function Live_PlayingChan() as dynamic
-    if m.playingKey = "" or m.keyIndex = invalid or not m.keyIndex.DoesExist(m.playingKey) then return invalid
-    return Live_Rec(m.keyIndex[m.playingKey])
+    if m.playingKey = "" or not Key_Has(m.playingKey) then return invalid
+    return Live_Rec(Key_At(m.playingKey))
 end function
 
 sub onVideoState()
@@ -1241,8 +1236,8 @@ sub Live_PlayKey(key as string)
         if not m.loading then Live_Load(false)
         return
     end if
-    if m.keyIndex = invalid or not m.keyIndex.DoesExist(key) then return
-    idx = m.keyIndex[key]
+    if not Key_Has(key) then return
+    idx = Key_At(key)
     vp = -1
     for i = 0 to m.view.Count() - 1
         if m.view[i] = idx then vp = i
@@ -1373,17 +1368,17 @@ function Live_HomeData(arg = invalid as dynamic) as object
     if not m.loaded or m.keyIndex = invalid then return out
     now = Live_Now()
     for each k in Live_Recent()
-        if m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then out.recent.Push(Live_HomeItem(Live_Rec(m.keyIndex[k]), now))
+        if Key_Has(k) and not m.hidden.DoesExist(k) then out.recent.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
     end for
     for each k in m.favOrder
-        if m.keyIndex.DoesExist(k) and not m.hidden.DoesExist(k) then out.favs.Push(Live_HomeItem(Live_Rec(m.keyIndex[k]), now))
+        if Key_Has(k) and not m.hidden.DoesExist(k) then out.favs.Push(Live_HomeItem(Live_Rec(Key_At(k)), now))
     end for
     return out
 end function
 
 function Live_HomeItem(c as object, now as integer) as object
     pr = Live_At(c, now)
-    item = { k: c.k, n: Live_Name(c), l: Str_Of(c.l), g: Str_Of(c.g), now: "", d: "", pct: -1, left: "", next: "", num: m.keyIndex[c.k] + 1 }
+    item = { k: c.k, n: Live_Name(c), l: Str_Of(c.l), g: Str_Of(c.g), now: "", d: "", pct: -1, left: "", next: "", num: Key_At(c.k) + 1 }
     if pr <> invalid
         item.now = Str_Of(pr.t)
         item.d = Str_Of(pr.d)
