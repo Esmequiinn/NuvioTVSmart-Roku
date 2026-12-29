@@ -384,6 +384,37 @@ function Img_Background(imdb as string) as string
     return "https://images.metahub.space/background/medium/" + imdb + "/img"
 end function
 
+function Img_IsLocal(url as string) as boolean
+    low = LCase(Str_Of(url).Trim())
+    if low = "" then return false
+    return Left(low, 8) = "cachefs:" or Left(low, 5) = "tmp:/"
+end function
+
+' A card poster may already be localized to cachefs:/p/ at native size by Poster_Localize.
+' Never use that local poster as the Hero/backdrop source: prefer the remote URL.
+function Hero_Background(item as object, meta as dynamic) as string
+    bg = Str_Of(item.background)
+    if Img_IsLocal(bg) then bg = ""
+    if bg = "" and meta <> invalid and Str_Of(meta.background) <> "" then bg = Str_Of(meta.background)
+    if Img_IsLocal(bg) then bg = ""
+    if bg <> "" then return bg
+    remote = ""
+    if type(item) = "roAssociativeArray" then
+        if item.DoesExist("remote") then remote = Str_Of(item.remote)
+    else if item.hasField("remote") then
+        remote = Str_Of(item.remote)
+    end if
+    if remote <> "" and not Img_IsLocal(remote) then return remote
+    mid = Str_Of(item.metaId)
+    if Left(mid, 2) = "tt" then
+        b = Img_Background(mid.Split(":")[0])
+        if b <> "" then return b
+    end if
+    hd = Str_Of(item.HDPosterUrl)
+    if hd <> "" and not Img_IsLocal(hd) then return hd
+    return ""
+end function
+
 function Lang_Catalog() as object
     return [
         { code: "af", name: "Afrikaans" }

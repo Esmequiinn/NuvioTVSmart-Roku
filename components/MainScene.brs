@@ -1216,8 +1216,7 @@ end sub
 
 function heroData(item as object, meta as dynamic) as object
     logo = item.logo
-    background = item.background
-    if background = "" then background = item.HDPosterUrl
+    background = Hero_Background(item, meta)
     rating = item.rating
     metaLine = item.metaLine
     description = item.description
@@ -1225,7 +1224,6 @@ function heroData(item as object, meta as dynamic) as object
     if Left(item.metaId, 2) = "tt" and logo = "" then logo = Img_Logo(item.metaId)
     if meta <> invalid
         if Str_Of(meta.logo) <> "" then logo = meta.logo
-        if item.background = "" and Str_Of(meta.background) <> "" then background = meta.background
         if rating = "" then rating = Str_Of(meta.imdbRating)
         if description = "" or item.videoId <> "" then description = Str_OneLine(meta.description)
         if title = "" then title = Str_Of(meta.name)

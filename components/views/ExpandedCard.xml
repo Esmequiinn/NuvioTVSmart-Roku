@@ -16,7 +16,7 @@
     <children>
         <MaskGroup id="mask" maskUri="pkg:/images/mask_expanded.png" maskSize="[532,300]">
             <Rectangle id="base" color="0x1E1E26FF" />
-            <Poster id="art" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" />
+            <Poster id="art" loadWidth="1280" loadHeight="720" loadDisplayMode="limitSize" />
             <Poster id="shade" uri="pkg:/images/exp_shade.png" loadDisplayMode="scaleToFill" />
         </MaskGroup>
         <Video id="video" enableUI="false" focusable="false" visible="false" />

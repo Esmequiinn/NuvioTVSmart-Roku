@@ -9,13 +9,13 @@
     <children>
         <Rectangle width="1920" height="1080" color="0x000000FF" />
         <Group id="stage" scaleRotateCenter="[960,540]">
-            <Poster id="art" width="1920" height="1080" loadWidth="1280" loadHeight="720" loadDisplayMode="scaleToZoom" opacity="0" />
+            <Poster id="art" width="1920" height="1080" loadWidth="1280" loadHeight="720" loadDisplayMode="limitSize" opacity="0" />
         </Group>
         <Poster id="shade" translation="[0,486]" width="1920" height="594" uri="pkg:/images/grad_bottom.png" loadDisplayMode="scaleToFill" opacity="0" />
-        <Poster id="logo" loadDisplayMode="scaleToFit" opacity="0" />
+        <Poster id="logo" loadWidth="520" loadHeight="200" loadDisplayMode="scaleToFit" opacity="0" />
         <Label id="title" translation="[144,700]" width="1120" height="180" horizAlign="center" vertAlign="bottom" wrap="true" maxLines="2" font="font:LargeBoldSystemFont" color="0xFFFFFFFF" opacity="0" />
         <Label id="genres" translation="[144,906]" width="1120" height="40" horizAlign="center" font="font:SmallSystemFont" color="0xFFFFFFD9" opacity="0" />
-        <Poster id="pre" width="1" height="1" loadWidth="1280" loadHeight="720" opacity="0" />
+        <Poster id="pre" width="1" height="1" loadWidth="1280" loadHeight="720" loadDisplayMode="limitSize" opacity="0" />
         <Timer id="step" repeat="false" />
         <Animation id="motion" duration="13.6" easeFunction="linear">
             <Vector2DFieldInterpolator id="motionScale" key="[0.0, 1.0]" keyValue="[[1.0,1.0],[1.06,1.06]]" fieldToInterp="stage.scale" />
