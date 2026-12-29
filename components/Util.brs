@@ -8,6 +8,17 @@ function IsBool(v as dynamic) as boolean
     return GetInterface(v, "ifBoolean") <> invalid
 end function
 
+function Re_Get(pattern as string, flags = "" as string) as object
+    if m.reCache = invalid then m.reCache = {}
+    key = flags + "|" + pattern
+    hit = m.reCache[key]
+    if hit <> invalid then return hit
+    re = CreateObject("roRegex", pattern, flags)
+    if re = invalid then return invalid
+    if m.reCache.Count() < 64 then m.reCache[key] = re
+    return re
+end function
+
 function ToInt(v as dynamic, fallback as integer) as integer
     if v = invalid then return fallback
     if GetInterface(v, "ifString") <> invalid then return v.ToInt()
@@ -76,7 +87,7 @@ function Num_Whole(d as double) as string
 end function
 
 function Num_Exact(text as string) as string
-    found = CreateObject("roRegex", "^\s*(-?)([0-9]*)(?:\.([0-9]*))?(?:[eE]([+-]?[0-9]+))?\s*$", "").Match(text)
+    found = Re_Get("^\s*(-?)([0-9]*)(?:\.([0-9]*))?(?:[eE]([+-]?[0-9]+))?\s*$", "").Match(text)
     if found.Count() < 2 then return ""
     whole = found[2]
     frac = ""
@@ -104,7 +115,7 @@ function Json_Parse(text as string) as dynamic
 end function
 
 function Json_FixIds(text as string) as string
-    re = CreateObject("roRegex", "(" + chr(34) + "[A-Za-z]*ListId" + chr(34) + "\s*:\s*)(-?[0-9][0-9.eE+-]*)", "")
+    re = Re_Get("(" + chr(34) + "[A-Za-z]*ListId" + chr(34) + "\s*:\s*)(-?[0-9][0-9.eE+-]*)", "")
     out = ""
     rest = text
     while true
@@ -120,13 +131,13 @@ end function
 function Str_OneLine(v as dynamic) as string
     text = Str_Of(v).Trim()
     if text = "" then return ""
-    re = CreateObject("roRegex", "\s*[\r\n]+\s*", "")
+    re = Re_Get("\s*[\r\n]+\s*", "")
     return re.ReplaceAll(text, "  ·  ")
 end function
 
 function Str_FirstLine(v as dynamic) as string
     text = Str_Of(v).Trim()
-    re = CreateObject("roRegex", "[\r\n]+", "")
+    re = Re_Get("[\r\n]+", "")
     parts = re.Split(text)
     if parts.Count() = 0 then return ""
     return parts[0].Trim()
@@ -351,7 +362,7 @@ function Addon_ImdbId(meta as dynamic) as string
     candidates = [meta.imdb_id, meta.imdbId, meta.imdb, meta.id]
     hints = meta.behaviorHints
     if type(hints) = "roAssociativeArray" then candidates.Push(hints.defaultVideoId)
-    re = CreateObject("roRegex", "^tt\d+$", "")
+    re = Re_Get("^tt\d+$", "")
     for each c in candidates
         if IsStr(c)
             if re.IsMatch(c) then return c
@@ -961,9 +972,9 @@ function Str_Glyphs(text as string) as string
         i = i + 1
     end while
     if not dirty then return text
-    re = CreateObject("roRegex", "[ \t]{2,}", "")
+    re = Re_Get("[ \t]{2,}", "")
     out = re.ReplaceAll(out, " ")
-    edge = CreateObject("roRegex", "^[\s:|/,\-]+|[\s:|/,\-(]+$", "")
+    edge = Re_Get("^[\s:|/,\-]+|[\s:|/,\-(]+$", "")
     return edge.ReplaceAll(out, "")
 end function
 
@@ -986,21 +997,45 @@ function Str_CleanDeep(v as dynamic) as dynamic
     return v
 end function
 
+function Dbg_IsTask() as boolean
+    if m.dbgIsTask <> invalid then return m.dbgIsTask
+    m.dbgIsTask = false
+    if m.top <> invalid
+        try
+            m.dbgIsTask = m.top.isSubtype("Task")
+        catch e
+            m.dbgIsTask = false
+        end try
+    end if
+    return m.dbgIsTask
+end function
+
+sub Dbg_LogFile(msg as string)
+    path = "cachefs:/nuvio_debug.log"
+    if m.dbgWrites = invalid then m.dbgWrites = 0
+    m.dbgWrites = m.dbgWrites + 1
+    if m.dbgWrites mod 200 = 0 or Rnd(50) = 1
+        old = ReadAsciiFile(path)
+        if Len(old) > 262144 then WriteAsciiFile(path, Right(old, 131072))
+    end if
+    ba = CreateObject("roByteArray")
+    ba.FromAsciiString(msg + Chr(10))
+    if not ba.AppendFile(path) then ba.WriteFile(path)
+end sub
+
 sub Dbg_Log(text as string)
     try
-        path = "cachefs:/nuvio_debug.log"
         d = CreateObject("roDateTime")
         d.ToLocalTime()
-        line = Right("0" + d.GetHours().ToStr(), 2) + ":" + Right("0" + d.GetMinutes().ToStr(), 2) + ":" + Right("0" + d.GetSeconds().ToStr(), 2) + " " + text + Chr(10)
-        if m.dbgWrites = invalid then m.dbgWrites = 0
-        m.dbgWrites = m.dbgWrites + 1
-        if m.dbgWrites mod 200 = 0 or Rnd(50) = 1
-            old = ReadAsciiFile(path)
-            if Len(old) > 262144 then WriteAsciiFile(path, Right(old, 131072))
+        msg = Right("0" + d.GetHours().ToStr(), 2) + ":" + Right("0" + d.GetMinutes().ToStr(), 2) + ":" + Right("0" + d.GetSeconds().ToStr(), 2) + " " + text
+        print msg
+        if Dbg_IsTask()
+            Dbg_LogFile(msg)
+            return
         end if
-        ba = CreateObject("roByteArray")
-        ba.FromAsciiString(line)
-        if not ba.AppendFile(path) then ba.WriteFile(path)
+        if m.dbgBuf = invalid then m.dbgBuf = []
+        m.dbgBuf.Push(msg)
+        if m.dbgBuf.Count() > 120 then m.dbgBuf.Shift()
     catch e
         print "DBG LOG FAIL "; e.message
     end try
