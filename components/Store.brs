@@ -1271,15 +1271,29 @@ function St_SubDelayMap() as object
     return map
 end function
 
+function St_SubDelayValue(entry as dynamic) as integer
+    if type(entry) <> "roAssociativeArray" then return 0
+    return St_SubDelayClamp(ToInt(entry.d, 0))
+end function
+
+function St_SubDelayEntryKey(entry as dynamic) as string
+    if type(entry) <> "roAssociativeArray" then return ""
+    return Str_Of(entry.u)
+end function
+
 function St_SubDelay(videoId as string) as integer
     vid = videoId.Trim()
     if vid = "" then return 0
-    entry = St_SubDelayMap()[vid]
-    if type(entry) = "roAssociativeArray" then return St_SubDelayClamp(ToInt(entry.d, 0))
-    return 0
+    return St_SubDelayValue(St_SubDelayMap()[vid])
 end function
 
-sub St_SaveSubDelay(videoId as string, ms as integer)
+function St_SubDelayKey(videoId as string) as string
+    vid = videoId.Trim()
+    if vid = "" then return ""
+    return St_SubDelayEntryKey(St_SubDelayMap()[vid])
+end function
+
+sub St_SaveSubDelay(videoId as string, ms as integer, subKey = "" as string)
     vid = videoId.Trim()
     if vid = "" then return
     ms = St_SubDelayClamp(ms)
@@ -1288,7 +1302,7 @@ sub St_SaveSubDelay(videoId as string, ms as integer)
         if not map.DoesExist(vid) then return
         map.Delete(vid)
     else
-        map[vid] = { d: ms, t: St_Now() }
+        map[vid] = { d: ms, t: St_Now(), u: subKey.Trim() }
         while map.Count() > 150
             oldest = ""
             oldestAt = 2147483647
