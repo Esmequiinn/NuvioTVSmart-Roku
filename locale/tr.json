@@ -1131,6 +1131,7 @@
  "No encontramos un servidor de Plex que responda desde esta red.": "Bu a\u011fdan yan\u0131t veren bir Plex sunucusu bulunamad\u0131.",
  "No se pudo cargar la gu\u00eda. Si es un archivo .gz, usa la versi\u00f3n .xml.": "Rehber y\u00fcklenemedi. .gz dosyas\u0131ysa .xml s\u00fcr\u00fcm\u00fcn\u00fc kullan.",
  "No se pudo cargar: {n}": "Y\u00fcklenemedi: {n}",
+ "Tu Roku no admite el formato de este canal.": "Roku'nuz bu kanal\u0131n bi\u00e7imini desteklemiyor.",
  "No se pudo reproducir este canal.": "Bu kanal oynat\u0131lamad\u0131.",
  "Nombre de la lista": "Liste ad\u0131",
  "Quedan {n} min": "{n} dk kald\u0131",

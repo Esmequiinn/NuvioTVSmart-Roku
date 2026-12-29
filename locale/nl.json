@@ -1131,6 +1131,7 @@
  "No encontramos un servidor de Plex que responda desde esta red.": "Geen Plex-server gevonden die reageert vanaf dit netwerk.",
  "No se pudo cargar la gu\u00eda. Si es un archivo .gz, usa la versi\u00f3n .xml.": "Kan de gids niet laden. Is het een .gz-bestand, gebruik dan de .xml-versie.",
  "No se pudo cargar: {n}": "Kon niet laden: {n}",
+ "Tu Roku no admite el formato de este canal.": "Je Roku ondersteunt de indeling van deze zender niet.",
  "No se pudo reproducir este canal.": "Deze zender kon niet worden afgespeeld.",
  "Nombre de la lista": "Naam van de lijst",
  "Quedan {n} min": "Nog {n} min",

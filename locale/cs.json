@@ -1131,6 +1131,7 @@
  "No encontramos un servidor de Plex que responda desde esta red.": "Nena\u0161li jsme server Plex, kter\u00fd by z t\u00e9to s\u00edt\u011b odpov\u00eddal.",
  "No se pudo cargar la gu\u00eda. Si es un archivo .gz, usa la versi\u00f3n .xml.": "Pr\u016fvodce se nepoda\u0159ilo na\u010d\u00edst. Pokud jde o soubor .gz, pou\u017eijte verzi .xml.",
  "No se pudo cargar: {n}": "Nepoda\u0159ilo se na\u010d\u00edst: {n}",
+ "Tu Roku no admite el formato de este canal.": "V\u00e1\u0161 Roku nepodporuje form\u00e1t tohoto kan\u00e1lu.",
  "No se pudo reproducir este canal.": "Tento kan\u00e1l se nepoda\u0159ilo p\u0159ehr\u00e1t.",
  "Nombre de la lista": "N\u00e1zev seznamu",
  "Quedan {n} min": "Zb\u00fdv\u00e1 {n} min",

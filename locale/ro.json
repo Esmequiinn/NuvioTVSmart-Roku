@@ -1131,6 +1131,7 @@
  "No encontramos un servidor de Plex que responda desde esta red.": "Nu am g\u0103sit un server Plex care s\u0103 r\u0103spund\u0103 din aceast\u0103 re\u021bea.",
  "No se pudo cargar la gu\u00eda. Si es un archivo .gz, usa la versi\u00f3n .xml.": "Nu s-a putut \u00eenc\u0103rca ghidul. Dac\u0103 e un fi\u0219ier .gz, folose\u0219te versiunea .xml.",
  "No se pudo cargar: {n}": "Nu s-a putut \u00eenc\u0103rca: {n}",
+ "Tu Roku no admite el formato de este canal.": "Roku nu accept\u0103 formatul acestui canal.",
  "No se pudo reproducir este canal.": "Acest canal nu a putut fi redat.",
  "Nombre de la lista": "Numele listei",
  "Quedan {n} min": "Mai sunt {n} min",
