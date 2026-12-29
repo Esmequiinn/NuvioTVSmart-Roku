@@ -278,7 +278,7 @@ function Iptv_Load(force as boolean) as object
             if type(j) = "roAssociativeArray" then vodOk = Vod_Fresh(Iptv_Sig(lists))
             if type(j) = "roAssociativeArray" and ToInt(j.fmt, 0) = 2 and Str_Of(j.sig) = Iptv_Sig(lists) and Abs(CreateObject("roDateTime").AsSeconds() - ToInt(j.at, 0)) < Iptv_Prefs().listHours * 3600 and (vodOk or (App_Lite() and Iptv_XtreamOnly(lists)))
                 pack = { ok: true, errors: [], count: ToInt(j.count, 0), order: j.order, counts: j.counts, rows: ReadAsciiFile(base + ".txt"), keys: ReadAsciiFile(base + "_k.txt"), groups: ReadAsciiFile(base + "_g.txt") }
-                if pack.count = 0 or pack.rows <> ""
+                if pack.count = 0 or (pack.rows <> "" and pack.keys <> "" and pack.groups <> "")
                     if not vodOk then Iptv_VodAgain(lists)
                     if type(j.listEpg) = "roAssociativeArray" then WriteAsciiFile("cachefs:/iptv_epgs_" + Iptv_Pid() + ".json", FormatJson(j.listEpg))
                     wanted = {}
@@ -347,7 +347,10 @@ function Iptv_Load(force as boolean) as object
     WriteAsciiFile(base + ".txt", pack.rows)
     WriteAsciiFile(base + "_k.txt", pack.keys)
     WriteAsciiFile(base + "_g.txt", pack.groups)
-    WriteAsciiFile(cache, FormatJson({ fmt: 2, sig: Iptv_Sig(lists), at: CreateObject("roDateTime").AsSeconds(), count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
+    ' A list that failed is tried again at the next start.
+    savedAt = CreateObject("roDateTime").AsSeconds()
+    if errors.Count() > 0 then savedAt = 0
+    WriteAsciiFile(cache, FormatJson({ fmt: 2, sig: Iptv_Sig(lists), at: savedAt, count: pack.count, order: pack.order, counts: pack.counts, wanted: wanted.Keys(), epgs: epgs, listEpg: listEpg }))
     vodChanged = false
     if m.vod.xtream.Count() = 0 then vodChanged = Vod_Finish()
     return { ok: true, pack: pack, wanted: wanted, epgs: epgs, errors: errors, vodChanged: vodChanged }
@@ -501,7 +504,7 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
     sig = epgs.Join(",")
     if not force
         j = ParseJson(ReadAsciiFile(stamp))
-        if type(j) = "roAssociativeArray" and Str_Of(j.sig) = sig and Abs(now - ToInt(j.at, 0)) < Iptv_Prefs().epgHours * 3600 and Str_Of(j.dir) <> "" and Iptv_EpgHasData(Str_Of(j.dir))
+        if type(j) = "roAssociativeArray" and Str_Of(j.sig) = sig and Abs(now - ToInt(j.at, 0)) < Iptv_Prefs().epgHours * 3600 and Str_Of(j.dir) <> "" and Iptv_EpgHasData(Str_Of(j.dir)) and Iptv_EpgFiles(Str_Of(j.dir)) >= ToInt(j.files, 0)
             WriteAsciiFile("tmp:/iptv_epg_dir_" + Iptv_Pid() + ".txt", Str_Of(j.dir))
             return { ok: true, cached: true, count: ToInt(j.count, 0) }
         end if
@@ -530,6 +533,7 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
     toT = now + 86400
     total = 0
     failed = []
+    anyCut = false
     stats = {}
     nUrls = epgs.Count()
     i = 0
@@ -569,6 +573,7 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
         cut = false
         if code >= 200 and code < 300
             cut = not Iptv_XmlComplete(file)
+            if cut then anyCut = true
             n = Iptv_EpgParse(file, dir, wanted, fromT, toT)
         end if
         if n < 0 then failed.Push(url) else total = total + n
@@ -587,7 +592,10 @@ function Iptv_Epg(force as boolean, epgs as object, wanted as object) as object
     WriteAsciiFile("cachefs:/iptv_epgstat_" + Iptv_Pid() + ".json", FormatJson({ at: now, stats: stats }))
     if total > 0 or not hasOld
         WriteAsciiFile(pointer, dir)
-        if Left(dir, 8) = "cachefs:" then WriteAsciiFile(stamp, FormatJson({ sig: sig, at: now, count: total, dir: dir }))
+        ' So is a guide that failed or came in cut short.
+        savedAt = now
+        if failed.Count() > 0 or anyCut then savedAt = 0
+        if Left(dir, 8) = "cachefs:" then WriteAsciiFile(stamp, FormatJson({ sig: sig, at: savedAt, count: total, dir: dir, files: Iptv_EpgFiles(dir) }))
         if old <> dir then Iptv_ClearDir(old)
     else
         Iptv_ClearDir(dir)
@@ -664,6 +672,15 @@ function Iptv_EpgHasData(dir as string) as boolean
         if Right(f, 4) = ".tsv" then return true
     end for
     return false
+end function
+
+' The Roku may delete some of these files to free up space.
+function Iptv_EpgFiles(dir as string) as integer
+    n = 0
+    for each f in CreateObject("roFileSystem").GetDirectoryListing(dir)
+        if Right(f, 4) = ".tsv" then n = n + 1
+    end for
+    return n
 end function
 
 function Iptv_XmlComplete(file as string) as boolean
