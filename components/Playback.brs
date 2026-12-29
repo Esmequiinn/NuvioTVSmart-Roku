@@ -891,10 +891,10 @@ sub syncStreams()
         for each s in m.ctx.pool
             list.Push(s)
         end for
-        m.ctx.streams = Streams_AudioOrder(list)
+        m.ctx.streams = Streams_CompatOrder(list)
         m.ctx.reused = invalid
     else
-        m.ctx.streams = Streams_AudioOrder(m.ctx.pool)
+        m.ctx.streams = Streams_CompatOrder(m.ctx.pool)
     end if
     playing = Str_Of(m.ctx.playingUrl)
     if playing <> ""
@@ -1540,16 +1540,32 @@ sub reloadWithSubtitle(url as string, position as integer)
     launchAttempt()
 end sub
 
-function playbackFailureText(message as string) as string
+function Play_IsUnsupportedFormat(code as dynamic, message as string, detail = "" as string) as boolean
+    if ToInt(code, 0) = -5 then return true
+    combined = (message + " " + detail).Trim()
+    if combined = "" then return false
+    re = CreateObject("roRegex", "unsupported\s+video\s+format|\bhevc\b|h\.?265|23008-2|\bav1\b|\bvp9\b", "i")
+    if re = invalid then return false
+    return re.IsMatch(combined)
+end function
+
+function playbackFailureText(message as string, detail = "" as string) as string
     s = m.ctx.playingStream
     text = L("Este enlace no funcionó en Roku (") + message + L("). Prueba con otra fuente de la lista.")
     if s <> invalid and not Device_Can4K()
         re = CreateObject("roRegex", "2160|\b4k\b|\buhd\b", "i")
         if re.IsMatch(Stream_SearchText(s)) then text = L("Este enlace es 4K y tu Roku o tu TV no está en modo 4K. Elige una fuente 1080p o menor.")
     end if
+    hevcRe = CreateObject("roRegex", "\b(x265|hevc|h\.?265|10bit|10-bit|hdr|hdr10|23008-2)\b", "i")
     if s <> invalid and not Device_CanHevc()
-        re2 = CreateObject("roRegex", "\b(x265|hevc|h\.?265|10bit|10-bit|hdr|hdr10)\b", "i")
-        if re2.IsMatch(Stream_SearchText(s)) then text = L("Este enlace es HEVC (x265) y tu Roku no puede reproducir ese formato. Elige una fuente x264 o H.264.")
+        if hevcRe.IsMatch(Stream_SearchText(s)) then text = L("Este enlace es HEVC (x265) y tu Roku no puede reproducir ese formato. Elige una fuente x264 o H.264.")
+    end if
+    if Play_IsUnsupportedFormat(0, message, detail)
+        if hevcRe.IsMatch(message + " " + detail)
+            text = L("Este enlace es HEVC (x265) y tu Roku no puede reproducir ese formato. Elige una fuente x264 o H.264.")
+        else if not Device_CanHevc()
+            text = L("Formato de video no compatible en este Roku. Elige una fuente H.264 / x264.")
+        end if
     end if
     return text
 end function
@@ -1699,12 +1715,18 @@ sub Player_Event()
         end if
     else if kind = "error"
         position = Int(Play_Pos())
+        errMsg = Str_Of(ev.message)
+        errDetail = Str_Of(ev.detail)
+        unsupported = Play_IsUnsupportedFormat(ev.code, errMsg, errDetail)
         if Alt_Restore(ToInt(m.ctx.startAt, 0))
         else if position < 10 and Bool_Of(m.ctx.reusedPlay, false)
             fallbackFromReuse()
+        else if unsupported
+            if position > 10 then saveProgress()
+            Play_Fail(position, playbackFailureText(errMsg, errDetail), false, true)
         else if not nextAttempt(position)
             if position > 10 then saveProgress()
-            Play_Fail(position, playbackFailureText(Str_Of(ev.message)))
+            Play_Fail(position, playbackFailureText(errMsg, errDetail))
         end if
     else if kind = "next"
         m.autoCount = 0
@@ -2036,7 +2058,7 @@ sub fallbackFromReuse()
     m.ctx.reusedPlay = false
     m.ctx.reused = invalid
     m.ctx.decided = false
-    m.ctx.streams = Streams_AudioOrder(m.ctx.pool)
+    m.ctx.streams = Streams_CompatOrder(m.ctx.pool)
     if m.ctx.auto.active
         m.playerVideo.control = "stop"
         m.player.active = false
@@ -2380,23 +2402,27 @@ sub Loader_Begin()
     Load_Status(L("Buscando fuentes..."))
 end sub
 
-sub Play_Fail(position as integer, text as string, allowDebridSkip = false as boolean)
-    if Failover_Next(position, allowDebridSkip) then return
-    exhausted = (Bool_Of(St_Pref("sourceFailover"), false) or allowDebridSkip) and ToInt(m.ctx.failovers, 0) > 0
+sub Play_Fail(position as integer, text as string, allowDebridSkip = false as boolean, allowUnsupported = false as boolean)
+    if Failover_Next(position, allowDebridSkip, allowUnsupported) then return
+    exhausted = (Bool_Of(St_Pref("sourceFailover"), false) or allowDebridSkip or allowUnsupported) and ToInt(m.ctx.failovers, 0) > 0
     closePlayer(false)
-    if exhausted and type(m.ctx.streams) = "roArray" and m.ctx.streams.Count() > 1
+    if (exhausted or allowUnsupported) and type(m.ctx.streams) = "roArray" and m.ctx.streams.Count() > 1
         m.ctx.failovers = 0
         m.ctx.tried = {}
         openStreams()
-        Toast_Show(L("Ninguna de las fuentes que se probaron funcionó. Elige otra."))
+        if allowUnsupported
+            Toast_Show(text)
+        else
+            Toast_Show(L("Ninguna de las fuentes que se probaron funcionó. Elige otra."))
+        end if
         return
     end if
     showMessage(L("No se pudo reproducir"), text)
 end sub
 
-function Failover_Next(position as integer, forceAuto = false as boolean) as boolean
+function Failover_Next(position as integer, forceAuto = false as boolean, allowUnsupported = false as boolean) as boolean
     autoOn = forceAuto and ( (m.ctx.auto <> invalid and Bool_Of(m.ctx.auto.active, false)) or Bool_Of(m.ctx.nextAuto, false) )
-    if not Bool_Of(St_Pref("sourceFailover"), false) and not autoOn then return false
+    if not Bool_Of(St_Pref("sourceFailover"), false) and not autoOn and not allowUnsupported then return false
     streams = m.ctx.streams
     if type(streams) <> "roArray" or streams.Count() < 2 then return false
     limit = ToInt(St_Pref("failoverCount"), 2)
@@ -2410,7 +2436,11 @@ function Failover_Next(position as integer, forceAuto = false as boolean) as boo
     index = Failover_Pick(streams, tried)
     if index < 0 then return false
     m.ctx.failovers = done + 1
-    status = L("La fuente falló. Probando otra ({n} de {t})...").Replace("{n}", m.ctx.failovers.ToStr()).Replace("{t}", limit.ToStr())
+    if allowUnsupported
+        status = L("Formato no compatible. Probando otra fuente ({n} de {t})...").Replace("{n}", m.ctx.failovers.ToStr()).Replace("{t}", limit.ToStr())
+    else
+        status = L("La fuente falló. Probando otra ({n} de {t})...").Replace("{n}", m.ctx.failovers.ToStr()).Replace("{t}", limit.ToStr())
+    end if
     start = 0
     if position > 10 then start = position
     m.ctx.reusedPlay = false
@@ -2422,19 +2452,22 @@ function Failover_Next(position as integer, forceAuto = false as boolean) as boo
     return true
 end function
 
-function Failover_Pick(streams as object, tried as object) as integer
+function Failover_Pick(streams as object, tried as object, opts = invalid as dynamic) as integer
+    if type(streams) <> "roArray" or streams.Count() = 0 then return -1
+    if type(tried) <> "roAssociativeArray" then tried = {}
     pool = []
     map = []
     for i = 0 to streams.Count() - 1
         s = streams[i]
-        if not tried.DoesExist(Str_Of(s.url)) and not Stream_Unplayable(s) and not Audio_Unplayable(s)
+        if type(s) = "roAssociativeArray" and not tried.DoesExist(Str_Of(s.url)) and not Stream_Unplayable(s) and not Audio_Unplayable(s)
             pool.Push(s)
             map.Push(i)
         end if
     end for
     if pool.Count() = 0 then return -1
-    opts = m.ctx.auto
-    if type(opts) <> "roAssociativeArray" then opts = {}
+    if type(opts) <> "roAssociativeArray"
+        if m.ctx <> invalid and type(m.ctx.auto) = "roAssociativeArray" then opts = m.ctx.auto else opts = {}
+    end if
     pick = -1
     if Str_Of(opts.mode) = "regex" then pick = Autoplay_Pick(pool, { mode: "regex", regex: opts.regex, addons: opts.addons, scope: "", file: "", binge: "" })
     if pick < 0 then pick = Autoplay_Pick(pool, { mode: "first", addons: opts.addons, scope: "", file: "", binge: "" })

@@ -403,6 +403,32 @@ function Streams_AudioOrder(list as object) as object
     return out
 end function
 
+function Streams_CompatOrder(list as object) as object
+    if type(list) <> "roArray" then return list
+    if not Bool_Of(St_Pref("rokuSafe"), true)
+        for each s in list
+            if type(s) = "roAssociativeArray" then s.incompatible = false
+        end for
+        return Streams_AudioOrder(list)
+    end if
+    compat = []
+    incompat = []
+    for each s in list
+        if type(s) = "roAssociativeArray" and Stream_Unplayable(s)
+            s.incompatible = true
+            incompat.Push(s)
+        else
+            if type(s) = "roAssociativeArray" then s.incompatible = false
+            compat.Push(s)
+        end if
+    end for
+    out = Streams_AudioOrder(compat)
+    for each s in Streams_AudioOrder(incompat)
+        out.Push(s)
+    end for
+    return out
+end function
+
 function Autoplay_Prefer(streams as object, candidates as object) as object
     safe = Bool_Of(St_Pref("audioSafe"), true)
     stereoOnly = Bool_Of(St_Pref("stereoOnly"), false)
@@ -435,13 +461,13 @@ end function
 
 function Autoplay_Pick(streams as object, opts as object) as integer
     if streams = invalid or streams.Count() = 0 then return -1
+    safe = Bool_Of(St_Pref("rokuSafe"), true)
     file = LCase(Str_Of(opts.file))
     if file <> ""
         for i = 0 to streams.Count() - 1
-            if LCase(Str_Of(streams[i].filename)) = file then return i
+            if LCase(Str_Of(streams[i].filename)) = file and not (safe and Stream_Unplayable(streams[i])) then return i
         end for
     end if
-    safe = Bool_Of(St_Pref("rokuSafe"), true)
     binge = Str_Of(opts.binge)
     if binge <> ""
         for i = 0 to streams.Count() - 1

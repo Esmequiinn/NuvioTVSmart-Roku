@@ -1038,10 +1038,13 @@ sub onState_Run()
         end if
     else if state = "error"
         detail = ""
+        code = m.video.errorCode
+        errMsg = Str_Of(m.video.errorMsg)
         info = m.video.errorInfo
         if type(info) = "roAssociativeArray" then detail = Str_Of(info.category) + " " + Str_Of(info.dbgmsg)
-        Dbg_Log("player error " + Str_Any(m.video.errorCode) + " " + Str_Of(m.video.errorMsg) + " " + detail.Trim())
-        m.top.event = { type: "error", message: m.video.errorMsg }
+        detail = detail.Trim()
+        Dbg_Log("player error " + Str_Any(code) + " " + errMsg + " " + detail)
+        m.top.event = { type: "error", message: errMsg, code: code, detail: detail }
     end if
     if m.controls.visible then paintButtons()
     Ex_OnState(state)
