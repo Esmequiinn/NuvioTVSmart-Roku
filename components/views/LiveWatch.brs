@@ -420,8 +420,8 @@ sub Watch_Paint()
     m.barClock.text = Fmt_Clock(Live_LocalNow())
 end sub
 
-sub Watch_Error()
-    m.watchMsg.text = L("No se pudo reproducir este canal.")
+sub Watch_Error(text as string)
+    m.watchMsg.text = text
     Watch_ShowBar()
 end sub
 

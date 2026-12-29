@@ -1131,6 +1131,7 @@
  "No encontramos un servidor de Plex que responda desde esta red.": "Nem tal\u00e1lhat\u00f3 olyan Plex szerver, amely v\u00e1laszol err\u0151l a h\u00e1l\u00f3zatr\u00f3l.",
  "No se pudo cargar la gu\u00eda. Si es un archivo .gz, usa la versi\u00f3n .xml.": "Nem siker\u00fclt bet\u00f6lteni a m\u0171sor\u00fajs\u00e1got. Ha .gz f\u00e1jl, haszn\u00e1ld az .xml v\u00e1ltozatot.",
  "No se pudo cargar: {n}": "Nem siker\u00fclt bet\u00f6lteni: {n}",
+ "Tu Roku no admite el formato de este canal.": "A Roku nem t\u00e1mogatja ennek a csatorn\u00e1nak a form\u00e1tum\u00e1t.",
  "No se pudo reproducir este canal.": "Ezt a csatorn\u00e1t nem siker\u00fclt lej\u00e1tszani.",
  "Nombre de la lista": "Lista neve",
  "Quedan {n} min": "M\u00e9g {n} perc",

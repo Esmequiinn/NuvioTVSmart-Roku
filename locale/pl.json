@@ -1131,6 +1131,7 @@
  "No encontramos un servidor de Plex que responda desde esta red.": "Nie znaleziono serwera Plex odpowiadaj\u0105cego z tej sieci.",
  "No se pudo cargar la gu\u00eda. Si es un archivo .gz, usa la versi\u00f3n .xml.": "Nie uda\u0142o si\u0119 wczyta\u0107 przewodnika. Je\u015bli to plik .gz, u\u017cyj wersji .xml.",
  "No se pudo cargar: {n}": "Nie uda\u0142o si\u0119 wczyta\u0107: {n}",
+ "Tu Roku no admite el formato de este canal.": "Tw\u00f3j Roku nie obs\u0142uguje formatu tego kana\u0142u.",
  "No se pudo reproducir este canal.": "Nie uda\u0142o si\u0119 odtworzy\u0107 tego kana\u0142u.",
  "Nombre de la lista": "Nazwa listy",
  "Quedan {n} min": "Zosta\u0142o {n} min",

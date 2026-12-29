@@ -1131,6 +1131,7 @@
  "No encontramos un servidor de Plex que responda desde esta red.": "Kein Plex-Server antwortet aus diesem Netzwerk.",
  "No se pudo cargar la gu\u00eda. Si es un archivo .gz, usa la versi\u00f3n .xml.": "Programmf\u00fchrer konnte nicht geladen werden. Bei einer .gz-Datei nutze die .xml-Version.",
  "No se pudo cargar: {n}": "Konnte nicht geladen werden: {n}",
+ "Tu Roku no admite el formato de este canal.": "Dein Roku unterst\u00fctzt das Format dieses Senders nicht.",
  "No se pudo reproducir este canal.": "Dieser Sender konnte nicht abgespielt werden.",
  "Nombre de la lista": "Name der Liste",
  "Quedan {n} min": "Noch {n} Min.",
