@@ -29,6 +29,7 @@ sub init()
     m.pauseDesc = m.top.findNode("pauseDesc")
     m.pauseHint = m.top.findNode("pauseHint")
     m.controls = m.top.findNode("controls")
+    m.controls.observeField("visible", "onControlsShown")
     m.clock = m.top.findNode("clock")
     m.ends = m.top.findNode("ends")
     m.logo = m.top.findNode("logo")
@@ -82,9 +83,7 @@ sub init()
     m.video.observeField("currentAudioTrack", "onAudioChanged")
     m.video.observeField("availableSubtitleTracks", "applySubtitlePreference")
     m.audioApplied = false
-    m.subsApplied = false
-    m.subsMatchedPref = false
-    m.subsMatchedPrimary = false
+    m.subsCleared = false
     m.pinnedSubUrl = ""
     m.userSubChosen = false
     m.subGroupLang = ""
@@ -146,9 +145,7 @@ sub onInfo()
     m.exInfo = info
     if info = invalid then return
     m.audioApplied = false
-    m.subsApplied = false
-    m.subsMatchedPref = false
-    m.subsMatchedPrimary = false
+    m.subsCleared = false
     m.pinnedSubUrl = ""
     m.userSubChosen = false
     m.subGroupLang = ""
@@ -482,6 +479,11 @@ sub showControls(zone as string)
     Ex_OnControls(true)
 end sub
 
+' Roku draws native captions over the controls and cannot move them.
+sub onControlsShown()
+    if m.video.hasField("suppressCaptions") then m.video.suppressCaptions = m.controls.visible
+end sub
+
 sub hideControls()
     m.controls.visible = false
     Ex_OnControls(false)
@@ -571,6 +573,7 @@ end function
 
 sub onAudioChanged()
     m.global.setField("uiAct", "PlayerScreen.onAudioChanged")
+    if m.top.info <> invalid and Bool_Of(m.top.info.forcedSubs, false) then applySubtitlePreference()
     if m.userAudio = "" or m.audioFixes >= 3 then return
     current = m.video.currentAudioTrack
     if current = "" or current = m.userAudio then return
@@ -603,7 +606,6 @@ sub onResumeOverride()
     end if
     if Str_Of(ov.subUrl) <> ""
         m.pinnedSubUrl = Str_Of(ov.subUrl)
-        m.subsApplied = false
     end if
 end sub
 
@@ -654,12 +656,26 @@ function Player_CollectSubs(internalTracks as dynamic, extraSubs as dynamic, inf
             end if
         end for
     end if
+    byLabel = {}
+    byLabel.SetModeCaseSensitive()
+    for each item in out
+        name = Str_Of(item.label).Trim()
+        if name <> ""
+            if not byLabel.DoesExist(name) then byLabel[name] = []
+            byLabel[name].Push(Sub_UrlKey(item.url))
+        end if
+    end for
     builtIn = []
     if type(internalTracks) = "roArray"
         for each t in internalTracks
             trackName = Str_Of(t.TrackName)
             if trackName <> ""
                 key = Sub_UrlKey(trackName)
+                if not byUrl.DoesExist(key)
+                    ' Roku can list an add-on track under a different name.
+                    same = byLabel[Str_Of(t.Description).Trim()]
+                    if type(same) = "roArray" and same.Count() > 0 then key = same.Shift()
+                end if
                 if byUrl.DoesExist(key)
                     existing = byUrl[key]
                     existing.trackName = trackName
@@ -671,7 +687,6 @@ function Player_CollectSubs(internalTracks as dynamic, extraSubs as dynamic, inf
                     if norm <> invalid
                         norm.trackName = trackName
                         if isForcedTrack(t) then norm.forced = true
-                        byUrl[key] = norm
                         builtIn.Push(norm)
                     end if
                 end if
@@ -811,10 +826,7 @@ sub onExtraSubs()
     m.global.setField("uiAct", "PlayerScreen.onExtraSubs")
     m.subGroupsCache = invalid
     if not m.top.active then return
-    if not Bool_Of(m.userSubChosen, false) and not Bool_Of(m.subsMatchedPrimary, false)
-        m.subsApplied = false
-        applySubtitlePreference()
-    end if
+    applySubtitlePreference()
     if m.panel.visible and (m.panelKind = "subs" or m.panelKind = "subsLang")
         focused = m.panel.focusIndex
         if m.panelKind = "subs"
@@ -833,88 +845,75 @@ end sub
 
 sub applySubtitlePreference_Run()
     m.global.setField("uiAct", "PlayerScreen.applySubtitlePreference")
-    if m.subsApplied or Bool_Of(m.userSubChosen, false) then return
+    if not m.top.active or (m.userSubChosen and m.pinnedSubUrl = "") then return
     info = m.top.info
     if info = invalid then return
+    ' Wait for the file's tracks before falling back to an add-on.
+    if m.video.state <> "playing" and m.video.state <> "paused" then return
+    active = currentActiveSubUrl()
+    pinnedUrl = Str_Of(m.pinnedSubUrl)
+    if pinnedUrl = "" and Left(Str_Of(info.subLang), 4) = "url:" then pinnedUrl = Mid(Str_Of(info.subLang), 5)
+    filterKeep = active
+    if pinnedUrl <> "" then filterKeep = pinnedUrl
     allInternal = m.video.availableSubtitleTracks
     allExtra = m.top.extraSubs
     hasAny = (type(allInternal) = "roArray" and allInternal.Count() > 0) or (type(allExtra) = "roArray" and allExtra.Count() > 0)
     if not hasAny then return
-    m.subsApplied = true
-    items = Player_CollectSubs(allInternal, allExtra, info, currentActiveSubUrl())
-    pinnedUrl = Str_Of(m.pinnedSubUrl)
-    if pinnedUrl = "" and Left(Str_Of(info.subLang), 4) = "url:" then pinnedUrl = Mid(Str_Of(info.subLang), 5)
+    items = Player_CollectSubs(allInternal, allExtra, info, filterKeep)
     if pinnedUrl <> ""
         for each t in items
             if t.url = pinnedUrl or Str_Of(t.trackName) = pinnedUrl
-                m.subsMatchedPref = true
-                m.subsMatchedPrimary = true
-                selectSubtitle(t.url)
+                if t.url <> active and (active = "" or Str_Of(t.trackName) <> active) then selectSubtitle(t.url)
                 return
             end if
         end for
+        if m.pinnedSubUrl <> "" then return
     end if
-    first = LCase(Str_Of(info.subLang))
-    second = LCase(Str_Of(info.subLang2))
-    if Bool_Of(info.forcedSubs, false)
-        audio = currentAudioLang()
-        if audio <> ""
-            for each t in items
-                if Bool_Of(t.forced, false) and Lang_Matches(t.langKey, audio)
-                    m.subsMatchedPref = true
-                    m.subsMatchedPrimary = true
-                    selectSubtitle(t.url)
-                    return
-                end if
-            end for
-        end if
-    end if
-    if first = "" or first = "off" or first = "none"
-        m.subsMatchedPref = true
-        m.subsMatchedPrimary = true
+    pick = Player_PickSub(items, info, currentAudioLang())
+    if pick <> invalid
+        if pick.url <> active and (active = "" or Str_Of(pick.trackName) <> active) then selectSubtitle(pick.url)
+    else if not m.subsCleared
+        ' Once: later on, the viewer may have turned captions on in Roku's own menu.
+        m.subsCleared = true
         Ex_SubSelect("")
-        return
     end if
+end sub
+
+function Player_PickSub(items as object, info as object, audio as string) as dynamic
     original = Str_Of(info.originalLang)
-    prefCodes = [first, second]
-    for passIdx = 0 to 1
-        wanted = Lang_Resolve(prefCodes[passIdx], original)
-        if wanted <> ""
-            bestNormal = invalid
-            bestScore = 0
-            bestFallback = invalid
-            bestFallbackScore = 0
-            for each t in items
-                score = Lang_MatchScore(t.langKey, wanted)
-                if score > 0
-                    if not Bool_Of(t.forced, false) and not Bool_Of(t.sdh, false)
-                        if score > bestScore
-                            bestScore = score
-                            bestNormal = t
-                        end if
-                    else if not Bool_Of(t.forced, false)
-                        if score > bestFallbackScore
-                            bestFallbackScore = score
-                            bestFallback = t
-                        end if
-                    else if bestFallback = invalid
-                        bestFallback = t
-                        bestFallbackScore = score
-                    end if
-                end if
-            end for
-            picked = bestNormal
-            if picked = invalid then picked = bestFallback
-            if picked <> invalid
-                m.subsMatchedPref = true
-                if passIdx = 0 then m.subsMatchedPrimary = true
-                selectSubtitle(picked.url)
-                return
+    first = Lang_Resolve(Str_Of(info.subLang), original)
+    if Bool_Of(info.forcedSubs, false) and audio <> ""
+        pick = Player_BestSub(items, audio, true)
+        if pick <> invalid then return pick
+    end if
+    off = LCase(Str_Of(info.subLang))
+    if off = "" or off = "off" or off = "none" then return invalid
+    for each wanted in [first, Lang_Resolve(Str_Of(info.subLang2), original)]
+        pick = Player_BestSub(items, wanted, false)
+        if pick = invalid then pick = Player_BestSub(items, wanted, true)
+        if pick <> invalid then return pick
+    end for
+    return invalid
+end function
+
+function Player_BestSub(items as object, wanted as string, forced as boolean) as dynamic
+    best = invalid
+    bestScore = 0
+    if wanted = "" then return best
+    for each t in items
+        score = Lang_MatchScore(Str_Of(t.langKey), wanted)
+        if score > 0 and Bool_Of(t.forced, false) = forced
+            score = score * 4
+            if not Bool_Of(t.sdh, false) then score = score + 2
+            if Str_Of(t.sourceType) = "internal" then score = score + 1
+            if score > bestScore
+                best = t
+                bestScore = score
             end if
         end if
     end for
-    if not Bool_Of(m.subsMatchedPref, false) then Ex_SubSelect("")
-end sub
+    return best
+end function
 
 sub onPauseTimer()
     m.global.setField("uiAct", "PlayerScreen.onPauseTimer")
@@ -1016,6 +1015,7 @@ sub onState_Run()
     m.buffering.visible = false
     if state = "buffering" and m.started and not m.loadScreen.visible then m.bufTimer.control = "start"
     if state = "playing" or state = "paused" or state = "error" or state = "finished" then hideLoadScreen()
+    if state = "playing" or state = "paused" then applySubtitlePreference()
     if state = "playing" and not m.resumeDone
         m.resumeDone = true
         if not m.top.pipe and m.video.position < m.resumeAt - 8
@@ -1203,8 +1203,9 @@ function audioLabel(t as object, number as integer) as string
     if lang <> "" then label = Lang_Name(lang)
     if label = "" or label = L("Desconocido") then label = L("Pista ") + number.ToStr()
     details = []
-    for each part in [Str_Of(t.Name), Str_Of(t.Format), Str_Of(t.Description)]
-        clean = part.Trim()
+    name = Track_DisplayName(Str_Of(t.Name), lang, label)
+    desc = Track_DisplayName(Str_Of(t.Description), lang, label)
+    for each clean in [name, Str_Of(t.Format).Trim(), desc]
         if clean <> "" and LCase(clean) <> LCase(lang) and LCase(clean) <> LCase(label)
             dup = false
             for each d in details
@@ -1461,6 +1462,7 @@ sub choosePanel(index as integer)
     value = m.panelValues[index]
     if m.panelKind = "subs"
         if value = "off:"
+            m.pinnedSubUrl = ""
             m.userSubChosen = true
             Ex_SubSelect("")
             closePanel()
@@ -1510,6 +1512,7 @@ sub choosePanel(index as integer)
             end if
         end if
     else if m.panelKind = "subsLang"
+        m.pinnedSubUrl = ""
         m.userSubChosen = true
         if Left(value, 6) = "track:"
             Ex_SubSelect(Mid(value, 7))
