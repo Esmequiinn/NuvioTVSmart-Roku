@@ -50,7 +50,8 @@ function Str_Any(v as dynamic) as string
     if v = invalid then return ""
     if IsStr(v) then return v
     if GetInterface(v, "ifLongInt") <> invalid then return Num_Whole(v)
-    if GetInterface(v, "ifInt") <> invalid then return Str(v).Trim()
+    ' Not Str(): it writes 15473350 as 1.547335e+07.
+    if GetInterface(v, "ifInt") <> invalid then return v.ToStr()
     if GetInterface(v, "ifFloat") <> invalid or GetInterface(v, "ifDouble") <> invalid
         d# = v
         if d# = Fix(d#) then return Num_Whole(d#)
