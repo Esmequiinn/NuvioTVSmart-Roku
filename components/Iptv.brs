@@ -435,7 +435,8 @@ function Iptv_Merge(channels as object) as object
 end function
 
 function Iptv_Sig(lists as object) as string
-    parts = ["v3"]
+    ' v4: channel numbers above 10 million were cut short in saved lists.
+    parts = ["v4"]
     for each lst in lists
         parts.Push(Str_Of(lst.id) + "|" + Str_Of(lst.url) + "|" + Str_Of(lst.server) + "|" + Str_Of(lst.user) + "|" + Str_Of(lst.epg) + "|" + Bool_Of(lst.on, true).ToStr())
     end for
