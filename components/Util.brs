@@ -54,26 +54,19 @@ function Str_Any(v as dynamic) as string
     if GetInterface(v, "ifInt") <> invalid then return v.ToStr()
     if GetInterface(v, "ifFloat") <> invalid or GetInterface(v, "ifDouble") <> invalid
         d# = v
-        if d# = Fix(d#) then return Num_Whole(d#)
+        if Abs(d#) < 9000000000000000#
+            whole& = d#
+            if d# = whole& then return Num_Whole(whole&)
+        end if
         return Str(v).Trim()
     end if
     return ""
 end function
 
-function Num_Whole(d as double) as string
-    negative = d < 0
-    if negative then d = -d
-    digits = ""
-    while d >= 1
-        q# = Fix(d / 10)
-        digit = Int(d - q# * 10 + 0.5)
-        if digit > 9 then digit = 9
-        digits = digit.ToStr() + digits
-        d = q#
-    end while
-    if digits = "" then digits = "0"
-    if negative then digits = "-" + digits
-    return digits
+function Num_Whole(d as longinteger) as string
+    ' A Roku's Fix() goes through a Float: digits taken from it one by one came
+    ' out wrong above 2^31 ("42782276-89" for 4278227647).
+    return d.ToStr()
 end function
 
 function Num_Exact(text as string) as string
